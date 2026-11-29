@@ -1,0 +1,23 @@
+# Секреты
+.env
+.env.local
+.env.*.local
+
+# Зависимости
+node_modules/
+
+# Сборка
+dist/
+
+# База данных
+data/*.db
+data/*.db-journal
+data/*.db-wal
+*.sqlite
+
+# Загруженные файлы
+uploads/
+
+# Прочее
+*.log
+qa*.mjs
