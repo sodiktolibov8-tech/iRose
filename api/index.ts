@@ -17,8 +17,8 @@ import os from "os";
 import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import { createDb, type Queries } from "../server/db";
-import { SqliteSessionStore } from "../server/sessionStore";
+import { createDb, type Queries } from "../server-dist/db.js";
+import { SqliteSessionStore } from "../server-dist/sessionStore.js";
 
 declare module "express-session" {
   interface SessionData {
@@ -47,6 +47,7 @@ const tmpDir = path.join(os.tmpdir(), "irose");
 if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
 const { db, queries, seedIfEmpty } = createDb(tmpDir);
+seedIfEmpty();
 
 const uploadsDir = path.join(tmpDir, "uploads");
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });

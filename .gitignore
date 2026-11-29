@@ -21,3 +21,5 @@ uploads/
 # Прочее
 *.log
 qa*.mjs
+
+.vercel
