@@ -74,8 +74,21 @@ export function Header(): React.JSX.Element {
           </ul>
         </nav>
         <div className="header-actions">
-          <NavLink to="/admin" className="header-admin-link" aria-label={t.nav.admin}>
-            <span className="header-admin-icon" aria-hidden="true">🛠️</span>
+          <NavLink
+            to="/admin"
+            className={({ isActive }) =>
+              `header-admin-link ${isActive ? "active" : ""}`
+            }
+            aria-label={t.nav.admin}
+          >
+            <svg
+              className="header-admin-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M14.7 6.3a4 4 0 0 0-5-5l2.1 2.1-2.8 2.8-2.1-2.1a4 4 0 0 0 5 5l6.7 6.7a1.8 1.8 0 1 0 2.5-2.5l-6.4-6.9Z" />
+              <path d="M7.1 12.1 12 17l-5 5H2v-5l5.1-4.9Z" />
+            </svg>
             <span className="header-admin-label">{t.nav.admin}</span>
           </NavLink>
           <LangSwitch />
