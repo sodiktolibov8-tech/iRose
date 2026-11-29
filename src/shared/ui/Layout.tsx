@@ -71,14 +71,15 @@ export function Header(): React.JSX.Element {
                 {t.nav.account}
               </NavLink>
             </li>
-            <li>
-              <NavLink to="/admin" className={linkClass}>
-                {t.nav.admin}
-              </NavLink>
-            </li>
           </ul>
         </nav>
-        <LangSwitch />
+        <div className="header-actions">
+          <NavLink to="/admin" className="header-admin-link" aria-label={t.nav.admin}>
+            <span className="header-admin-icon" aria-hidden="true">🛠️</span>
+            <span className="header-admin-label">{t.nav.admin}</span>
+          </NavLink>
+          <LangSwitch />
+        </div>
       </div>
     </header>
   );

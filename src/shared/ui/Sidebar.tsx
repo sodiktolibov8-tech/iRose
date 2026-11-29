@@ -18,7 +18,6 @@ export function Sidebar(): React.JSX.Element {
     { to: "/", icon: "🏠", label: t.nav.home, end: true },
     { to: "/catalog", icon: "🌷", label: t.nav.catalog },
     { to: "/account", icon: "👤", label: t.nav.account },
-    { to: "/admin", icon: "🛠️", label: t.nav.admin },
   ];
 
   return (
