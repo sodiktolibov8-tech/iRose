@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 import { LivingBackground } from "./LivingBackground";
 import { LangSwitch } from "./LangSwitch";
@@ -8,24 +8,25 @@ import { useI18n } from "@/shared/i18n";
 
 /** Единый анимированный логотип iRose 🌸 (шапка и футер). */
 export function Logo(): React.JSX.Element {
+  const reduceMotion = useReducedMotion();
   return (
     <Link to="/" className="logo">
       <motion.span
         className="logo-i"
-        whileHover={{ rotate: [0, -10, 10, 0], scale: 1.2 }}
-        transition={{ duration: 0.5 }}
+        whileHover={reduceMotion ? undefined : { rotate: [0, -16, 16, 0], scale: 1.28 }}
+        transition={{ duration: 0.65 }}
       >
         i
       </motion.span>
       <motion.span
         className="logo-r"
-        initial={{ opacity: 0, y: -18, rotate: -20 }}
+        initial={reduceMotion ? false : { opacity: 0, y: -18, rotate: -20 }}
         animate={{ opacity: 1, y: 0, rotate: 0 }}
         transition={{ type: "spring", stiffness: 260, damping: 14 }}
-        whileHover={{
-          scale: 1.25,
-          textShadow: "0 0 18px rgba(224, 92, 138, 0.8)",
-          transition: { duration: 0.3 },
+        whileHover={reduceMotion ? undefined : {
+          scale: 1.32,
+          textShadow: "0 0 26px rgba(224, 92, 138, 0.95)",
+          transition: { duration: 0.4 },
         }}
       >
         R
@@ -33,11 +34,11 @@ export function Logo(): React.JSX.Element {
       <span className="logo-ose">ose</span>
       <motion.span
         className="logo-flower"
-        animate={{
-          rotate: [0, 12, -12, 0],
-          scale: [1, 1.15, 1, 1],
+        animate={reduceMotion ? undefined : {
+          rotate: [0, 18, -18, 0],
+          scale: [1, 1.24, 1, 1],
         }}
-        transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
+        transition={reduceMotion ? undefined : { repeat: Infinity, duration: 3.8, ease: "easeInOut" }}
       >
         🌸
       </motion.span>
@@ -64,11 +65,6 @@ export function Header(): React.JSX.Element {
             <li>
               <NavLink to="/catalog" className={linkClass}>
                 {t.nav.catalog}
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/account" className={linkClass}>
-                {t.nav.account}
               </NavLink>
             </li>
           </ul>
@@ -115,6 +111,7 @@ export function Layout({
 }: {
   children: ReactNode;
 }): React.JSX.Element {
+  const reduceMotion = useReducedMotion();
   return (
     <>
       <LivingBackground />
@@ -122,9 +119,9 @@ export function Layout({
       <Header />
       <main style={{ minHeight: "70vh" }}>
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: "easeOut" }}
+          transition={{ duration: 0.65, ease: "easeOut" }}
         >
           {children}
         </motion.div>
@@ -139,11 +136,12 @@ export function Toast({
 }: {
   message: string | null;
 }): React.JSX.Element | null {
+  const reduceMotion = useReducedMotion();
   if (!message) return null;
   return (
     <motion.div
       className="toast show"
-      initial={{ opacity: 0, y: 20 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
     >

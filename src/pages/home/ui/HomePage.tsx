@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 import { Layout } from "@/shared/ui/Layout";
 import { FlowerCard } from "@/shared/ui/FlowerCard";
 import { useStore } from "@/app/providers/StoreProvider";
-import { useI18n } from "@/shared/i18n";
+import { localizeSeedCategory, useI18n } from "@/shared/i18n";
 import { useAnimeStagger, useAnimeEnter } from "@/shared/lib/useAnime";
 import { animate } from "animejs";
 
 export default function Home(): React.JSX.Element {
   const { flowers, categories } = useStore();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const featured = flowers.slice(0, 3);
 
   // refs для анимируемых секций
@@ -34,15 +34,12 @@ export default function Home(): React.JSX.Element {
   const catsSubRef = useRef<HTMLParagraphElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
 
-  const ctaRef = useRef<HTMLDivElement>(null);
-
   // anime.js-анимации
   useAnimeEnter(heroRef);
   useAnimeEnter(badgeRef, { delay: 200, translateY: -20 });
   useAnimeEnter(titleRef, { delay: 250, translateY: 40, scale: 0.85 });
   useAnimeEnter(subtitleRef, { delay: 550, translateY: 24 });
   useAnimeStagger(heroBtnsRef, { delay: 200, translateY: 20 });
-  // (параметры ниже скорректированы под новую сигнатуру хука)
   useAnimeEnter(whyTitleRef, { translateY: 30 });
   useAnimeEnter(whySubRef, { translateY: 10 });
   useAnimeStagger(featuresRef, { delay: 150, translateY: 20 });
@@ -54,21 +51,25 @@ export default function Home(): React.JSX.Element {
   useAnimeEnter(catsTitleRef, { translateY: 30 });
   useAnimeEnter(catsSubRef, { translateY: 10 });
   useAnimeStagger(filtersRef, { delay: 130, translateY: 20 });
-  useAnimeEnter(ctaRef, { translateY: 20, scale: 0.9 });
 
   const hoverBtn = (e: React.MouseEvent<HTMLElement>): void => {
-    animate(e.currentTarget, { scale: 1.06, duration: 250, ease: "outQuad" });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    animate(e.currentTarget, { scale: 1.1, duration: 300, ease: "outBack" });
   };
   const leaveBtn = (e: React.MouseEvent<HTMLElement>): void => {
-    animate(e.currentTarget, { scale: 1, duration: 250, ease: "outQuad" });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    animate(e.currentTarget, { scale: 1, duration: 260, ease: "outQuad" });
   };
   const tapBtn = (e: React.MouseEvent<HTMLElement>): void => {
-    animate(e.currentTarget, { scale: 0.96, duration: 120, ease: "outQuad" });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    animate(e.currentTarget, { scale: 0.93, duration: 150, ease: "outQuad" });
   };
+
   const iconWiggle = (e: React.MouseEvent<HTMLSpanElement>): void => {
     animate(e.currentTarget, {
-      rotate: [0, -10, 10, 0],
-      duration: 600,
+      rotate: [0, -16, 16, 0],
+      scale: [1, 1.12, 1],
+      duration: 750,
       ease: "inOutQuad",
     });
   };
@@ -82,18 +83,24 @@ export default function Home(): React.JSX.Element {
             <span ref={badgeRef} className="badge">
               {t.home.badge}
             </span>
-            <h1 ref={titleRef}>
-              {t.home.title}
-            </h1>
+            <h1 ref={titleRef}>{t.home.title}</h1>
           </div>
           <p ref={subtitleRef}>{t.home.subtitle}</p>
           <div ref={heroBtnsRef} className="hero-btns">
-            <div onMouseEnter={hoverBtn} onMouseLeave={leaveBtn} onMouseDown={tapBtn}>
+            <div
+              onMouseEnter={hoverBtn}
+              onMouseLeave={leaveBtn}
+              onMouseDown={tapBtn}
+            >
               <Link to="/catalog" className="btn">
                 {t.home.openCatalog}
               </Link>
             </div>
-            <div onMouseEnter={hoverBtn} onMouseLeave={leaveBtn} onMouseDown={tapBtn}>
+            <div
+              onMouseEnter={hoverBtn}
+              onMouseLeave={leaveBtn}
+              onMouseDown={tapBtn}
+            >
               <Link to="/admin" className="btn btn-outline">
                 {t.home.forAdmin}
               </Link>
@@ -114,10 +121,7 @@ export default function Home(): React.JSX.Element {
           <div className="feature-row" ref={featuresRef}>
             {t.home.features.map((f, i) => (
               <div key={f.title} className="feature-item">
-                <span
-                  className="ico"
-                  onMouseEnter={iconWiggle}
-                >
+                <span className="ico" onMouseEnter={iconWiggle}>
                   {["🌹", "🚚", "💐", "📷"][i]}
                 </span>
                 <h3>{f.title}</h3>
@@ -142,17 +146,16 @@ export default function Home(): React.JSX.Element {
               <div key={f.id}>
                 <FlowerCard
                   {...f}
-                  categoryName={
-                    categories.find((c) => c.id === f.categoryId)?.name ?? "—"
-                  }
+                  categoryName={localizeSeedCategory(
+                    f.categoryId,
+                    categories.find((c) => c.id === f.categoryId)?.name ?? "—",
+                    lang,
+                  )}
                 />
               </div>
             ))}
           </div>
-          <div
-            ref={seeAllRef}
-            style={{ textAlign: "center", marginTop: 36 }}
-          >
+          <div ref={seeAllRef} style={{ textAlign: "center", marginTop: 36 }}>
             <div
               onMouseEnter={hoverBtn}
               onMouseLeave={leaveBtn}
@@ -194,7 +197,7 @@ export default function Home(): React.JSX.Element {
                   className="btn btn-outline"
                   style={{ display: "inline-block" }}
                 >
-                  {c.name}
+                  {localizeSeedCategory(c.id, c.name, lang)}
                 </Link>
               </div>
             ))}
@@ -202,25 +205,6 @@ export default function Home(): React.JSX.Element {
         </div>
       </section>
 
-      {/* ---------- CTA ---------- */}
-      <section className="block">
-        <div className="container">
-          <div ref={ctaRef} className="cta-box">
-            <h2>{t.home.ctaTitle}</h2>
-            <p>{t.home.ctaText}</p>
-            <div
-              onMouseEnter={hoverBtn}
-              onMouseLeave={leaveBtn}
-              onMouseDown={tapBtn}
-              style={{ display: "inline-block" }}
-            >
-              <Link to="/catalog" className="btn">
-                {t.home.ctaBtn}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </Layout>
   );
 }

@@ -14,10 +14,12 @@ export type LangCode = (typeof LANGUAGES)[number]["code"];
 
 const dict = {
   ru: {
-    nav: { home: "Главная", catalog: "Каталог", account: "Кабинет", admin: "Админка" },
+    nav: { home: "Главная", catalog: "Каталог", admin: "Админка" },
     footer: "© 2026 irose — цветочная компания. Свежие цветы с заботой о вас.",
     home: {
       badge: "🌸 цветочная компания irose",
+      whatsapp: "WhatsApp",
+      telegram: "Telegram",
       title: "irose — язык цветов для ваших чувств",
       subtitle: "Свежие розы, тюльпаны, пионы и орхидеи. Изучите наш каталог, познакомьтесь с каждым цветком и выберите свой букет.",
       openCatalog: "Открыть каталог",
@@ -31,9 +33,6 @@ const dict = {
       quoteBy: "— девиз флористов irose",
       catsTitle: "Категории цветов",
       catsSub: "Всего категорий",
-      ctaTitle: "Готовы подарить эмоции? 🌷",
-      ctaText: "Соберите свой идеальный букет в каталоге — доставка уже сегодня.",
-      ctaBtn: "Выбрать букет",
       features: [
         { title: "Свежесть 24 часа", text: "Срезаем цветы утром и доставляем в день заказа — никакого склада." },
         { title: "Доставка по городу", text: "Бесплатно от 3000 ₽, курьер бережно везёт букет в термокоробе." },
@@ -54,6 +53,12 @@ const dict = {
       notFoundTitle: "Цветок не найден",
       notFoundText: "Возможно, он был удалён из каталога.",
       toCatalog: "В каталог",
+      quantity: "Количество",
+      adding: "Добавляем...",
+      addToOrders: "Добавить в заказы",
+      orderAdded: "Заказ добавлен",
+      pcs: "шт.",
+      orderError: "Не удалось добавить заказ",
     },
     admin: {
       catsTitle: "➕ Категории",
@@ -76,6 +81,37 @@ const dict = {
       reset: "Сбросить к стартовым данным",
       toastCat: "Категория добавлена и сохранена ✅",
       toastFlower: "Цветок добавлен и сохранён ✅",
+      // --- Дашборд ---
+      eyebrow: "Панель управления",
+      title: "Администратор",
+      statCategories: "Категории",
+      statProducts: "Товары",
+      statAvgPrice: "Средняя цена",
+      dashboardCats: "Категории",
+      products: "Товары",
+      addProduct: "Добавить товар",
+      searchPlaceholder: "Поиск по названию…",
+      itemsCount: "товаров",
+      itemsCountOne: "товар",
+      noCategory: "Без категории",
+      rename: "Переименовать",
+      delete: "Удалить",
+      renameConfirm: "Введите новое название категории:",
+      deleteCatConfirm: "Удалить категорию «{name}»?",
+      deleteFlowerConfirm: "Удалить «{name}»?",
+      editFlower: "Редактировать",
+      editModalTitle: "Редактировать товар",
+      nameLabel: "Название",
+      priceLabel: "Цена (₽)",
+      careLabel: "Уход",
+      cancel: "Отмена",
+      save: "Сохранить",
+      saveError: "Не удалось сохранить изменения",
+      close: "Закрыть",
+      serverError: "Ошибка сервера",
+      uploading: "Загрузка...",
+      uploadPhoto: "Загрузить фото",
+      uploadError: "Не удалось загрузить фото",
     },
     errors: {
       catName: "Название категории обязательно",
@@ -91,10 +127,12 @@ const dict = {
   },
 
   en: {
-    nav: { home: "Home", catalog: "Catalog", account: "Account", admin: "Admin" },
+    nav: { home: "Home", catalog: "Catalog", admin: "Admin" },
     footer: "© 2026 irose — a floral company. Fresh flowers with care for you.",
     home: {
       badge: "🌸 irose floral company",
+      whatsapp: "WhatsApp",
+      telegram: "Telegram",
       title: "irose — the language of flowers for your feelings",
       subtitle: "Fresh roses, tulips, peonies and orchids. Explore our catalogue, get to know every flower and pick your bouquet.",
       openCatalog: "Open catalogue",
@@ -108,9 +146,6 @@ const dict = {
       quoteBy: "— the irose florists' motto",
       catsTitle: "Flower categories",
       catsSub: "Categories in total",
-      ctaTitle: "Ready to gift emotions? 🌷",
-      ctaText: "Build your perfect bouquet in the catalogue — delivery today.",
-      ctaBtn: "Pick a bouquet",
       features: [
         { title: "24-hour freshness", text: "We cut flowers in the morning and deliver the same day — no warehouse." },
         { title: "City delivery", text: "Free from 3000 ₽, the courier brings your bouquet in a thermal box." },
@@ -131,6 +166,12 @@ const dict = {
       notFoundTitle: "Flower not found",
       notFoundText: "Perhaps it was removed from the catalogue.",
       toCatalog: "To catalogue",
+      quantity: "Quantity",
+      adding: "Adding...",
+      addToOrders: "Add to orders",
+      orderAdded: "Order added",
+      pcs: "pcs",
+      orderError: "Could not add the order",
     },
     admin: {
       catsTitle: "➕ Categories",
@@ -153,6 +194,37 @@ const dict = {
       reset: "Reset to seed data",
       toastCat: "Category added and saved ✅",
       toastFlower: "Flower added and saved ✅",
+      // --- Dashboard ---
+      eyebrow: "Control panel",
+      title: "Administrator",
+      statCategories: "Categories",
+      statProducts: "Products",
+      statAvgPrice: "Average price",
+      dashboardCats: "Categories",
+      products: "Products",
+      addProduct: "Add product",
+      searchPlaceholder: "Search by name…",
+      itemsCount: "products",
+      itemsCountOne: "product",
+      noCategory: "No category",
+      rename: "Rename",
+      delete: "Delete",
+      renameConfirm: "Enter a new category name:",
+      deleteCatConfirm: "Delete category “{name}”?",
+      deleteFlowerConfirm: "Delete “{name}”?",
+      editFlower: "Edit",
+      editModalTitle: "Edit product",
+      nameLabel: "Name",
+      priceLabel: "Price (₽)",
+      careLabel: "Care",
+      cancel: "Cancel",
+      save: "Save",
+      saveError: "Could not save changes",
+      close: "Close",
+      serverError: "Server error",
+      uploading: "Uploading...",
+      uploadPhoto: "Upload photo",
+      uploadError: "Could not upload photo",
     },
     errors: {
       catName: "Category name is required",
@@ -168,10 +240,12 @@ const dict = {
   },
 
   es: {
-    nav: { home: "Inicio", catalog: "Catálogo", account: "Cuenta", admin: "Administración" },
+    nav: { home: "Inicio", catalog: "Catálogo", admin: "Administración" },
     footer: "© 2026 irose — empresa floral. Flores frescas con cuidado para ti.",
     home: {
       badge: "🌸 empresa floral irose",
+      whatsapp: "WhatsApp",
+      telegram: "Telegram",
       title: "irose — el idioma de las flores para tus sentimientos",
       subtitle: "Rosas, tulipanes, peonías y orquídeas frescas. Explora nuestro catálogo, conoce cada flor y elige tu ramo.",
       openCatalog: "Abrir catálogo",
@@ -185,9 +259,6 @@ const dict = {
       quoteBy: "— el lema de los floristas de irose",
       catsTitle: "Categorías de flores",
       catsSub: "Total de categorías",
-      ctaTitle: "¿Listo para regalar emociones? 🌷",
-      ctaText: "Arma tu ramo perfecto en el catálogo — entrega hoy mismo.",
-      ctaBtn: "Elegir ramo",
       features: [
         { title: "Frescura de 24 horas", text: "Cortamos las flores por la mañana y entregamos el mismo día — sin almacén." },
         { title: "Entrega en la ciudad", text: "Gratis desde 3000 ₽, el mensajero lleva tu ramo en caja térmica." },
@@ -208,6 +279,12 @@ const dict = {
       notFoundTitle: "Flor no encontrada",
       notFoundText: "Quizás fue eliminada del catálogo.",
       toCatalog: "Al catálogo",
+      quantity: "Cantidad",
+      adding: "Añadiendo...",
+      addToOrders: "Añadir a pedidos",
+      orderAdded: "Pedido añadido",
+      pcs: "uds.",
+      orderError: "No se pudo añadir el pedido",
     },
     admin: {
       catsTitle: "➕ Categorías",
@@ -230,6 +307,37 @@ const dict = {
       reset: "Restablecer datos iniciales",
       toastCat: "Categoría añadida y guardada ✅",
       toastFlower: "Flor añadida y guardada ✅",
+      // --- Panel ---
+      eyebrow: "Panel de control",
+      title: "Administrador",
+      statCategories: "Categorías",
+      statProducts: "Productos",
+      statAvgPrice: "Precio medio",
+      dashboardCats: "Categorías",
+      products: "Productos",
+      addProduct: "Añadir producto",
+      searchPlaceholder: "Buscar por nombre…",
+      itemsCount: "productos",
+      itemsCountOne: "producto",
+      noCategory: "Sin categoría",
+      rename: "Renombrar",
+      delete: "Eliminar",
+      renameConfirm: "Introduce el nuevo nombre de la categoría:",
+      deleteCatConfirm: "¿Eliminar la categoría «{name}»?",
+      deleteFlowerConfirm: "¿Eliminar «{name}»?",
+      editFlower: "Editar",
+      editModalTitle: "Editar producto",
+      nameLabel: "Nombre",
+      priceLabel: "Precio (₽)",
+      careLabel: "Cuidado",
+      cancel: "Cancelar",
+      save: "Guardar",
+      saveError: "No se pudo guardar los cambios",
+      close: "Cerrar",
+      serverError: "Error del servidor",
+      uploading: "Subiendo...",
+      uploadPhoto: "Subir foto",
+      uploadError: "No se pudo subir la foto",
     },
     errors: {
       catName: "El nombre de la categoría es obligatorio",
@@ -286,4 +394,30 @@ export function useI18n(): I18nContextValue {
   const ctx = useContext(I18nContext);
   if (!ctx) throw new Error("useI18n must be used within I18nProvider");
   return ctx;
+}
+export function localizeSeedCategory(id: string, fallback: string, lang: LangCode): string {
+  if (lang === "en") {
+    return { "cat-roses": "Roses", "cat-tulips": "Tulips", "cat-peony": "Peonies", "cat-orchid": "Orchids" }[id] ?? fallback;
+  }
+  if (lang === "es") {
+    return { "cat-roses": "Rosas", "cat-tulips": "Tulipanes", "cat-peony": "Peonías", "cat-orchid": "Orquídeas" }[id] ?? fallback;
+  }
+  return { "cat-roses": "Розы", "cat-tulips": "Тюльпаны", "cat-peony": "Пионы", "cat-orchid": "Орхидеи" }[id] ?? fallback;
+}
+
+export function localizeSeedFlower(
+  id: string,
+  seed: { name: string; description: string; care: string },
+  lang: LangCode,
+): { name: string; description: string; care: string } {
+  if (lang === "ru") return seed;
+  const names: Record<string, Record<"en" | "es", string>> = {
+    "fl-red-rose": { en: "Red rose \u00abGrand Prix\u00bb", es: "Rosa roja \u00abGrand Prix\u00bb" },
+    "fl-white-rose": { en: "White rose \u00abAvalanche\u00bb", es: "Rosa blanca \u00abAvalanche\u00bb" },
+    "fl-tulip-yellow": { en: "Orange tulip \u00abBloom Tech\u00bb", es: "Tulipán naranja \u00abBloom Tech\u00bb" },
+    "fl-tulip-pink": { en: "Pink tulip \u00abMystic van Eijk\u00bb", es: "Tulipán rosa \u00abMystic van Eijk\u00bb" },
+    "fl-peony-pink": { en: "Pink peony \u00abSarah Bernhardt\u00bb", es: "Peonía rosa \u00abSarah Bernhardt\u00bb" },
+    "fl-orchid-white": { en: "White orchid \u00abPhalaenopsis\u00bb", es: "Orquídea blanca \u00abPhalaenopsis\u00bb" },
+  };
+  return { ...seed, name: names[id]?.[lang === "es" ? "es" : "en"] ?? seed.name };
 }

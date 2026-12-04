@@ -1,4 +1,4 @@
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 
 const PETALS = [
   { left: "5%", duration: 14, delay: 0, size: 16 },
@@ -13,16 +13,21 @@ const PETALS = [
 
 /** Живой фон: фото с эффектом Ken Burns + градиентная вуаль + падающие лепестки. */
 export function LivingBackground(): React.JSX.Element {
+  const reduceMotion = useReducedMotion();
   const { scrollY } = useScroll();
   // Параллакс: фоновое фото уезжает медленнее контента
-  const y = useTransform(scrollY, [0, 900], [0, 120]);
-  const scale = useTransform(scrollY, [0, 900], [1, 1.1]);
+  const animatedY = useTransform(scrollY, [0, 900], [0, 160]);
+  const animatedScale = useTransform(scrollY, [0, 900], [1, 1.14]);
 
   return (
     <>
       <motion.div
         className="bg-photo"
-        style={{ y, scale, transformOrigin: "center" }}
+        style={{
+          y: reduceMotion ? 0 : animatedY,
+          scale: reduceMotion ? 1.08 : animatedScale,
+          transformOrigin: "center",
+        }}
       />
       <div className="bg-overlay" />
       {PETALS.map((p, i) => (

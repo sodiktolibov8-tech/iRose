@@ -4,7 +4,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -12,16 +11,12 @@ import type { Category } from "@/entities/category/model/types";
 import type { Flower } from "@/entities/flower/model/types";
 import { seedCategories } from "@/entities/category/model/seed";
 import { seedFlowers } from "@/entities/flower/model/seed";
-import { api, auth } from "@/shared/api/client";
+import { api } from "@/shared/api/client";
 
 interface StoreContextValue {
   categories: Category[];
   flowers: Flower[];
-  role: string | null;
   refresh: () => Promise<void>;
-  login: (u: string, p: string) => Promise<{ ok: boolean; error?: string }>;
-  register: (u: string, p: string) => Promise<{ ok: boolean; error?: string }>;
-  logout: () => Promise<void>;
   addCategory: (name: string) => Promise<boolean>;
   updateCategory: (id: string, name: string) => Promise<boolean>;
   deleteCategory: (id: string) => Promise<void>;
@@ -36,15 +31,10 @@ export function StoreProvider({ children }: { children: ReactNode }): React.JSX.
   const [categories, setCategories] = useState<Category[]>(seedCategories);
   const [flowers, setFlowers] = useState<Flower[]>(seedFlowers);
 
-  const [role, setRole] = useState<string | null>(null);
-  const authRevision = useRef(0);
-
   const refresh = useCallback(async (): Promise<void> => {
-    const revision = authRevision.current;
-    const [catsResult, flowersResult, meResult] = await Promise.allSettled([
+    const [catsResult, flowersResult] = await Promise.allSettled([
       api.categories.list(),
       api.flowers.list(),
-      auth.me(),
     ]);
 
     if (catsResult.status === "fulfilled") {
@@ -69,47 +59,10 @@ export function StoreProvider({ children }: { children: ReactNode }): React.JSX.
       }
     }
 
-    if (meResult.status === "fulfilled" && revision === authRevision.current) {
-      const me = meResult.value;
-      setRole(me.data?.authorized ? (me.data.role ?? "user") : null);
-    }
   }, []);
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
-
-  const login = useCallback(
-    async (u: string, p: string): Promise<{ ok: boolean; error?: string }> => {
-      const res = await auth.login(u, p);
-      if (res.ok) {
-        authRevision.current += 1;
-        setRole(res.data?.role ?? "user");
-        void refresh();
-      }
-      return { ok: res.ok, error: res.error };
-    },
-    [refresh],
-  );
-
-  const register = useCallback(
-    async (u: string, p: string): Promise<{ ok: boolean; error?: string }> => {
-      const res = await auth.register(u, p);
-      if (res.ok) {
-        authRevision.current += 1;
-        setRole(res.data?.role ?? "user");
-        void refresh();
-      }
-      return { ok: res.ok, error: res.error };
-    },
-    [refresh],
-  );
-
-  const logout = useCallback(async (): Promise<void> => {
-    await auth.logout();
-    authRevision.current += 1;
-    setRole(null);
-    await refresh();
   }, [refresh]);
 
   const addCategory = useCallback(
@@ -180,11 +133,7 @@ export function StoreProvider({ children }: { children: ReactNode }): React.JSX.
     () => ({
       categories,
       flowers,
-      role,
       refresh,
-      login,
-      register,
-      logout,
       addCategory,
       updateCategory,
       deleteCategory,
@@ -192,7 +141,7 @@ export function StoreProvider({ children }: { children: ReactNode }): React.JSX.
       updateFlower,
       deleteFlower,
     }),
-    [categories, flowers, role, refresh, login, register, logout, addCategory, updateCategory, deleteCategory, addFlower, updateFlower, deleteFlower],
+    [categories, flowers, refresh, addCategory, updateCategory, deleteCategory, addFlower, updateFlower, deleteFlower],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

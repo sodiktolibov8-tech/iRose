@@ -4,29 +4,17 @@ import dotenv from "dotenv";
 // Загружаем переменные окружения из .env ДО всего остального
 dotenv.config();
 
-import session from "express-session";
-import bcrypt from "bcryptjs";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
-import crypto from "crypto";
 import path from "path";
 import fs from "fs";
 import os from "os";
 import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import { createDb, type Queries } from "../server-dist/db.js";
-import { SqliteSessionStore } from "../server-dist/sessionStore.js";
-
-declare module "express-session" {
-  interface SessionData {
-    userId?: number;
-    role?: string;
-    csrfToken?: string;
-  }
-}
+import { createDb } from "../server/db";
 
 /**
  * Vercel serverless-версия API.
@@ -79,7 +67,7 @@ app.use(
 /* ---------- CORS ---------- */
 
 if (ORIGIN !== "*") {
-  app.use(cors({ origin: [ORIGIN], credentials: true }));
+  app.use(cors({ origin: [ORIGIN] }));
 }
 
 /* ---------- JSON body ---------- */
@@ -87,67 +75,8 @@ if (ORIGIN !== "*") {
 app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 
-/* ---------- Сессии ---------- */
-
-app.use(
-  session({
-    name: "irose.sid",
-    secret: process.env.SESSION_SECRET ?? "",
-    store: new SqliteSessionStore(db),
-    resave: false,
-    saveUninitialized: false,
-    rolling: true,
-    cookie: {
-      httpOnly: true,
-      // Vercel отдаёт сайт по HTTPS, но domain может быть *.vercel.app,
-      // где кука с secure всё равно работает; Secure обязателен в проде.
-      secure: true,
-      sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000,
-      path: "/",
-    },
-  }),
-);
-
-/* ---------- CSRF: double-submit token ---------- */
-
-app.get("/api/csrf", (req, res) => {
-  let token = req.session.csrfToken as string | undefined;
-  if (!token) {
-    token = crypto.randomBytes(32).toString("hex");
-    (req.session as { csrfToken?: string }).csrfToken = token;
-  }
-  res.json({ csrfToken: token });
-});
-
-const CSRF_EXEMPT = new Set(["/auth/login", "/auth/register"]);
-app.use("/api", (req, res, next) => {
-  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  if (CSRF_EXEMPT.has(req.path)) return next();
-
-  const token = req.headers["x-csrf-token"] as string | undefined;
-  const sessToken = (req.session as { csrfToken?: string }).csrfToken;
-
-  const sameLength =
-    !!token && !!sessToken && token.length === sessToken.length;
-  const match =
-    sameLength &&
-    crypto.timingSafeEqual(Buffer.from(token!), Buffer.from(sessToken!));
-  if (!match) {
-    return res.status(403).json({ error: "CSRF token invalid" });
-  }
-  next();
-});
 
 /* ---------- Rate limits ---------- */
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Слишком много попыток. Попробуйте позже." },
-});
 
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -157,20 +86,9 @@ const apiLimiter = rateLimit({
   message: { error: "Слишком много запросов." },
 });
 
-app.use("/api/auth/", authLimiter);
 app.use("/api/", apiLimiter);
 
 /* ---------- Валидационные схемы (Zod) ---------- */
-
-const loginSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3)
-    .max(32)
-    .regex(/^[a-zA-Z0-9_]+$/, "только латиница, цифры и _"),
-  password: z.string().min(3).max(72),
-});
 
 const categorySchema = z.object({ name: z.string().trim().min(1).max(50) });
 
@@ -183,11 +101,6 @@ const flowerSchema = z.object({
   care: z.string().trim().max(2000).default(""),
 });
 
-const orderSchema = z.object({
-  flowerId: z.string().trim().min(1).max(64),
-  quantity: z.number().int().min(1).max(100),
-});
-
 /* ---------- Утилиты ---------- */
 
 function escapeHtml(s: string): string {
@@ -197,37 +110,6 @@ function escapeHtml(s: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
-}
-
-function requireAuth(
-  req: express.Request,
-  res: express.Response,
-  next: express.NextFunction,
-): void {
-  if (!req.session.userId) {
-    res.status(401).json({ error: "Требуется авторизация" });
-    return;
-  }
-  next();
-}
-
-function requireAdmin(
-  req: express.Request,
-  res: express.Response,
-  next: express.NextFunction,
-): void {
-  if (!req.session.userId) {
-    res.status(401).json({ error: "Требуется авторизация" });
-    return;
-  }
-  const user = queries.getUserById.get(req.session.userId) as
-    | { role: string }
-    | undefined;
-  if (!user || user.role !== "admin") {
-    res.status(403).json({ error: "Доступ только для администратора" });
-    return;
-  }
-  next();
 }
 
 /* ---------- Загрузка файлов ---------- */
@@ -256,7 +138,7 @@ const upload = multer({
   },
 });
 
-app.post("/api/upload", requireAdmin, (req, res) => {
+app.post("/api/upload", (req, res) => {
   upload.single("image")(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       const msg =
@@ -277,83 +159,6 @@ app.post("/api/upload", requireAdmin, (req, res) => {
       url: `data:image/${file.mimetype.split("/")[1]};base64,${buf.toString("base64")}`,
     });
   });
-});
-
-/* ---------- Аутентификация ---------- */
-
-app.post("/api/auth/register", (req, res) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res
-      .status(400)
-      .json({ error: "Логин 3-32 симв. (a-z0-9_), пароль минимум 8 симв." });
-    return;
-  }
-  const { username, password } = parsed.data;
-
-  const exists = queries.getUserByName.get(username);
-  if (exists) {
-    res.status(409).json({ error: "Имя уже занято" });
-    return;
-  }
-
-  // Первый зарегистрированный пользователь (или если админа ещё нет) — админ
-  const adminExists = queries.db
-    .prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'")
-    .get() as { n: number };
-  const role = adminExists.n === 0 ? "admin" : "user";
-
-  const hash = bcrypt.hashSync(password, 12);
-  const info = queries.insertUser.run(username, hash, role);
-
-  req.session.userId = Number(info.lastInsertRowid);
-  req.session.role = role;
-  res.json({ ok: true, role });
-});
-
-app.post("/api/auth/login", (req, res) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Неверные данные" });
-    return;
-  }
-  const { username, password } = parsed.data;
-  const user = queries.getUserByName.get(username) as
-    | { id: number; password_hash: string; role: string }
-    | undefined;
-
-  let ok = user ? bcrypt.compareSync(password, user.password_hash) : false;
-
-  // Восстановление доступа админа через ADMIN_PASSWORD из .env,
-  // если хеш в БД повреждён или утерян
-  if (!ok && user && process.env.ADMIN_PASSWORD && password === process.env.ADMIN_PASSWORD) {
-    ok = true;
-    queries.updatePassword.run(bcrypt.hashSync(password, 12), user.id);
-  }
-
-  if (!ok) {
-    res.status(401).json({ error: "Неверное имя или пароль" });
-    return;
-  }
-
-  req.session.userId = user!.id;
-  req.session.role = user!.role;
-  res.json({ ok: true, role: user!.role });
-});
-
-app.post("/api/auth/logout", (req, res) => {
-  req.session.destroy(() => {
-    res.clearCookie("irose.sid");
-    res.json({ ok: true });
-  });
-});
-
-app.get("/api/auth/me", (req, res) => {
-  if (!req.session.userId) {
-    res.json({ authorized: false });
-    return;
-  }
-  res.json({ authorized: true, role: req.session.role ?? "user" });
 });
 
 /* ---------- Публичное API ---------- */
@@ -387,9 +192,9 @@ app.get("/api/flowers/:id", (req, res) => {
   });
 });
 
-/* ---------- Админское API ---------- */
+/* ---------- API управления каталогом ---------- */
 
-app.post("/api/categories", requireAdmin, (req, res) => {
+app.post("/api/categories", (req, res) => {
   const parsed = categorySchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: "Название 1-50 символов" });
@@ -399,12 +204,12 @@ app.post("/api/categories", requireAdmin, (req, res) => {
   res.json({ ok: true, id });
 });
 
-app.delete("/api/categories/:id", requireAdmin, (req, res) => {
+app.delete("/api/categories/:id", (req, res) => {
   queries.deleteCategory.run(req.params.id);
   res.json({ ok: true });
 });
 
-app.post("/api/flowers", requireAdmin, (req, res) => {
+app.post("/api/flowers", (req, res) => {
   const parsed = flowerSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: "Проверьте поля формы" });
@@ -423,40 +228,9 @@ app.post("/api/flowers", requireAdmin, (req, res) => {
   res.json({ ok: true, id });
 });
 
-app.delete("/api/flowers/:id", requireAdmin, (req, res) => {
+app.delete("/api/flowers/:id", (req, res) => {
   queries.deleteFlower.run(req.params.id);
   res.json({ ok: true });
-});
-
-/* ---------- Заказы ---------- */
-
-app.post("/api/orders", requireAuth, (req, res) => {
-  const parsed = orderSchema.safeParse(req.body);
-  if (!parsed.success)
-    return res.status(400).json({ error: "Некорректный заказ" });
-
-  const { flowerId, quantity } = parsed.data;
-  const flower = queries.getFlowerPrice.get(flowerId) as
-    | { price: number }
-    | undefined;
-  if (!flower) return res.status(404).json({ error: "Цветок не найден" });
-
-  const unitPrice = flower.price;
-  const total = Math.round(unitPrice * quantity * 100) / 100;
-
-  queries.insertOrder.run(
-    req.session.userId as number,
-    flowerId,
-    quantity,
-    unitPrice,
-    total,
-    "pending",
-  );
-  res.json({ ok: true, unitPrice, total });
-});
-
-app.get("/api/orders", requireAuth, (req, res) => {
-  res.json(queries.getOrdersByUser.all(req.session.userId as number));
 });
 
 /* ---------- Экспорт для Vercel ---------- */

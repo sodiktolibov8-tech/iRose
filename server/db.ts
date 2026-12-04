@@ -1,5 +1,4 @@
 import Database from "better-sqlite3";
-import bcrypt from "bcryptjs";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -12,14 +11,6 @@ const dataDir = process.env.IROSE_DATA_DIR
 /* ---------- Схема (применяется к любому экземпляру БД) ---------- */
 
 const SCHEMA_SQL = `
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'user',
-    created_at TEXT DEFAULT (datetime('now'))
-  );
-
   CREATE TABLE IF NOT EXISTS categories (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL
@@ -35,22 +26,6 @@ const SCHEMA_SQL = `
     care TEXT NOT NULL DEFAULT ''
   );
 
-  CREATE TABLE IF NOT EXISTS sessions (
-    sid TEXT PRIMARY KEY,
-    sess TEXT NOT NULL,
-    expired TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS orders (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users(id),
-    flower_id TEXT NOT NULL REFERENCES flowers(id),
-    quantity INTEGER NOT NULL CHECK (quantity > 0 AND quantity <= 100),
-    unit_price REAL NOT NULL CHECK (unit_price > 0),
-    total REAL NOT NULL,
-    status TEXT NOT NULL DEFAULT 'pending',
-    created_at TEXT DEFAULT (datetime('now'))
-  );
 `;
 
 function buildSchema(d: Database.Database): void {
@@ -91,16 +66,6 @@ function seedInto(d: Database.Database): void {
     for (const f of seedFlowerData) insertFlower.run(...f);
   }
 
-  const userCount = (
-    d.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }
-  ).n;
-  if (userCount === 0) {
-    // Пароль админа берётся из .env и хранится ТОЛЬКО в виде bcrypt-хеша
-    const hash = bcrypt.hashSync(process.env.ADMIN_PASSWORD ?? "change-me", 12);
-    d.prepare(
-      "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')",
-    ).run(process.env.ADMIN_USER ?? "admin", hash);
-  }
 }
 
 /* ---------- Параметризованные запросы (никакой конкатенации строк) ---------- */
@@ -109,14 +74,6 @@ export type Queries = ReturnType<typeof makeQueries>;
 
 function makeQueries(d: Database.Database) {
   return {
-    getUserByName: d.prepare("SELECT * FROM users WHERE username = ?"),
-    getUserById: d.prepare("SELECT * FROM users WHERE id = ?"),
-    updatePassword: d.prepare(
-      "UPDATE users SET password_hash = ? WHERE id = ?",
-    ),
-    insertUser: d.prepare(
-      "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-    ),
     getCategories: d.prepare("SELECT id, name FROM categories ORDER BY name"),
     insertCategory: d.prepare("INSERT INTO categories (id, name) VALUES (?, ?)"),
     updateCategory: d.prepare("UPDATE categories SET name = ? WHERE id = ?"),
@@ -142,20 +99,6 @@ function makeQueries(d: Database.Database) {
     `),
     deleteFlower: d.prepare("DELETE FROM flowers WHERE id = ?"),
     getFlowerPrice: d.prepare("SELECT id, price FROM flowers WHERE id = ?"),
-    insertOrder: d.prepare(
-      "INSERT INTO orders (user_id, flower_id, quantity, unit_price, total, status) VALUES (?, ?, ?, ?, ?, ?)",
-    ),
-    getOrdersByUser: d.prepare(
-      "SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC",
-    ),
-    getAllOrders: d.prepare(`
-      SELECT o.*, u.username, f.name AS flower_name
-      FROM orders o
-      JOIN users u ON u.id = o.user_id
-      JOIN flowers f ON f.id = o.flower_id
-      ORDER BY o.created_at DESC
-    `),
-    getUsers: d.prepare("SELECT id, username, role, created_at FROM users ORDER BY created_at DESC"),
   };
 }
 

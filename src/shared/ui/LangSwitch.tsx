@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { LANGUAGES, useI18n, type LangCode } from "@/shared/i18n";
 
 /** SVG-флаги вместо эмодзи — Windows не рендерит флаги-эмодзи. */
@@ -48,6 +48,7 @@ const FLAGS: Record<LangCode, () => React.JSX.Element> = {
 
 export function LangSwitch(): React.JSX.Element {
   const { lang, setLang } = useI18n();
+  const reduceMotion = useReducedMotion();
 
   return (
     <div className="lang-switch" role="group" aria-label="Language">
@@ -58,8 +59,8 @@ export function LangSwitch(): React.JSX.Element {
             key={l.code}
             className={`lang-btn ${lang === l.code ? "active" : ""}`}
             onClick={() => setLang(l.code as LangCode)}
-            whileHover={{ scale: 1.18, rotate: -6 }}
-            whileTap={{ scale: 0.85 }}
+            whileHover={reduceMotion ? undefined : { scale: 1.24, rotate: -9 }}
+            whileTap={reduceMotion ? undefined : { scale: 0.78 }}
             title={l.name}
             aria-label={l.name}
           >

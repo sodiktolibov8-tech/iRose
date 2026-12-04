@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { animeHover } from "@/shared/lib/useAnime";
 import { animate } from "animejs";
+import { localizeSeedFlower, useI18n } from "@/shared/i18n";
 
 interface FlowerCardProps {
   id: string;
@@ -19,6 +20,8 @@ export function FlowerCard({
   categoryName,
 }: FlowerCardProps): React.JSX.Element {
   const ref = useRef<HTMLElement>(null);
+  const { lang } = useI18n();
+  const displayName = localizeSeedFlower(id, { name, description: "", care: "" }, lang).name;
 
   const onEnter = (): void => {
     if (ref.current) animeHover(ref.current, true);
@@ -27,16 +30,18 @@ export function FlowerCard({
     if (ref.current) animeHover(ref.current, false);
   };
   const onImgEnter = (e: React.MouseEvent<HTMLImageElement>): void => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     animate(e.currentTarget, {
-      scale: 1.08,
-      duration: 400,
-      ease: "outQuad",
+      scale: 1.14,
+      duration: 520,
+      ease: "outBack",
     });
   };
   const onImgLeave = (e: React.MouseEvent<HTMLImageElement>): void => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     animate(e.currentTarget, {
       scale: 1,
-      duration: 400,
+      duration: 360,
       ease: "outQuad",
     });
   };
@@ -51,7 +56,7 @@ export function FlowerCard({
       <Link to={`/flower/${id}`} className="img-wrap">
         <img
           src={image}
-          alt={name}
+          alt={displayName}
           loading="lazy"
           onMouseEnter={onImgEnter}
           onMouseLeave={onImgLeave}
@@ -64,7 +69,7 @@ export function FlowerCard({
             to={`/flower/${id}`}
             style={{ color: "inherit", textDecoration: "none" }}
           >
-            {name}
+            {displayName}
           </Link>
         </h3>
         <div className="price">{price} ₽</div>

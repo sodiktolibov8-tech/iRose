@@ -12,16 +12,20 @@ export function useAnimeEnter(
   ref: RefObject<HTMLElement | null>,
   options: { delay?: number; translateY?: number; scale?: number } = {},
 ): void {
-  const { delay = 0, translateY = 30, scale = 0 } = options;
+  const { delay = 0, translateY = 46, scale = 0 } = options;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      utils.set(el, { opacity: 1, translateY: 0, scale: 1 });
+      return;
+    }
     utils.set(el, { opacity: 0 });
     const anim = animate(el, {
       opacity: [0, 1],
       translateY: [translateY, 0],
       scale: scale ? [scale, 1] : [1, 1],
-      duration: 800,
+      duration: 1000,
       delay,
       ease: "outExpo",
     });
@@ -37,20 +41,24 @@ export function useAnimeStagger(
   ref: RefObject<HTMLElement | null>,
   options: { selector?: string; delay?: number; translateY?: number } = {},
 ): void {
-  const { selector = ":scope > *", delay = 130, translateY = 28 } = options;
+  const { selector = ":scope > *", delay = 165, translateY = 40 } = options;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const targets = el.querySelectorAll(selector);
     if (targets.length === 0) return;
 
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      utils.set(targets, { opacity: 1, translateY: 0 });
+      return;
+    }
     utils.set(targets, { opacity: 0 });
 
     const anim = animate(targets, {
       opacity: [0, 1],
       translateY: [translateY, 0],
       delay: stagger(delay),
-      duration: 700,
+      duration: 900,
       ease: "outExpo",
     });
 
@@ -63,10 +71,11 @@ export function useAnimeStagger(
 
 /** Hover-отклик для карточек. */
 export function animeHover(el: Element, up = true): void {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   animate(el, {
-    translateY: up ? -8 : 0,
-    scale: up ? 1.03 : 1,
-    duration: 250,
-    ease: "outQuad",
+    translateY: up ? -12 : 0,
+    scale: up ? 1.05 : 1,
+    duration: 320,
+    ease: "outBack",
   });
 }
