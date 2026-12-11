@@ -86,6 +86,11 @@ const flowerSchema = z.object({
   care: z.string().trim().max(2000).default(""),
 });
 
+const loginSchema = z.object({
+  username: z.string().trim().min(1).max(64),
+  password: z.string().min(1).max(128),
+});
+
 /* ---------- Утилиты ---------- */
 
 // Экранирование HTML — защита от XSS при сохранении пользовательских строк
@@ -152,6 +157,25 @@ app.use(
   "/uploads",
   express.static(uploadsDir, { maxAge: "1d", dotfiles: "ignore" }),
 );
+
+/* ---------- Авторизация администратора ---------- */
+
+app.post("/api/auth/login", (req, res) => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(401).json({ error: "Неверные данные" });
+
+  const expectedUsername = process.env.ADMIN_USER ?? "admin";
+  const expectedPassword = process.env.ADMIN_PASSWORD;
+  if (
+    !expectedPassword ||
+    parsed.data.username !== expectedUsername ||
+    parsed.data.password !== expectedPassword
+  ) {
+    return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
+  }
+
+  res.json({ token: randomUUID() });
+});
 
 /* ---------- Публичное API: каталог (только чтение) ---------- */
 

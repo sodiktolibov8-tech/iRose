@@ -42,6 +42,10 @@ export function useApi() {
 }
 
 export const api = {
+  auth: {
+    login: (username: string, password: string) =>
+      request<{ token: string }>("POST", "/auth/login", { username, password }),
+  },
   categories: {
     list: () =>
       request<Array<{ id: string; name: string }>>("GET", "/categories"),

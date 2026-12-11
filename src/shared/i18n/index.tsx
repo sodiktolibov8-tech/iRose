@@ -14,7 +14,14 @@ export type LangCode = (typeof LANGUAGES)[number]["code"];
 
 const dict = {
   ru: {
-    nav: { home: "Главная", catalog: "Каталог", admin: "Админка" },
+    nav: {
+      home: "Главная",
+      catalog: "Каталог",
+      admin: "Админка",
+      menuLabel: "Навигация",
+      openMenu: "Открыть меню",
+      closeMenu: "Закрыть меню",
+    },
     footer: "© 2026 irose — цветочная компания. Свежие цветы с заботой о вас.",
     home: {
       badge: "🌸 цветочная компания irose",
@@ -127,7 +134,14 @@ const dict = {
   },
 
   en: {
-    nav: { home: "Home", catalog: "Catalog", admin: "Admin" },
+    nav: {
+      home: "Home",
+      catalog: "Catalog",
+      admin: "Admin",
+      menuLabel: "Navigation",
+      openMenu: "Open menu",
+      closeMenu: "Close menu",
+    },
     footer: "© 2026 irose — a floral company. Fresh flowers with care for you.",
     home: {
       badge: "🌸 irose floral company",
@@ -240,7 +254,14 @@ const dict = {
   },
 
   es: {
-    nav: { home: "Inicio", catalog: "Catálogo", admin: "Administración" },
+    nav: {
+      home: "Inicio",
+      catalog: "Catálogo",
+      admin: "Administración",
+      menuLabel: "Navegación",
+      openMenu: "Abrir menú",
+      closeMenu: "Cerrar menú",
+    },
     footer: "© 2026 irose — empresa floral. Flores frescas con cuidado para ti.",
     home: {
       badge: "🌸 empresa floral irose",
