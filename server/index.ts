@@ -134,7 +134,7 @@ const upload = multer({
   },
 });
 
-app.post("/api/upload", (req, res) => {
+app.post("/api/upload", requireAdmin, (req, res) => {
   upload.single("image")(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       const msg =
@@ -160,6 +160,31 @@ app.use(
 
 /* ---------- Авторизация администратора ---------- */
 
+// Токены, выданные после успешного логина (в memory — сбрасываются при рестарте)
+const adminTokens = new Set<string>();
+
+function extractToken(req: express.Request): string | null {
+  const auth = req.headers.authorization;
+  if (auth?.startsWith("Bearer ")) return auth.slice("Bearer ".length);
+  const header = req.headers["x-admin-token"];
+  if (typeof header === "string" && header.length > 0) return header;
+  return null;
+}
+
+/** Разрешает мутации каталога только запросам с валидным админ-токеном. */
+function requireAdmin(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+): void {
+  const token = extractToken(req);
+  if (!token || !adminTokens.has(token)) {
+    res.status(401).json({ error: "Требуется авторизация администратора" });
+    return;
+  }
+  next();
+}
+
 app.post("/api/auth/login", (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(401).json({ error: "Неверные данные" });
@@ -174,7 +199,9 @@ app.post("/api/auth/login", (req, res) => {
     return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
   }
 
-  res.json({ token: randomUUID() });
+  const token = randomUUID();
+  adminTokens.add(token);
+  res.json({ token });
 });
 
 /* ---------- Публичное API: каталог (только чтение) ---------- */
@@ -211,7 +238,7 @@ app.get("/api/flowers/:id", (req, res) => {
 
 /* ---------- API управления каталогом ---------- */
 
-app.post("/api/categories", (req, res) => {
+app.post("/api/categories", requireAdmin, (req, res) => {
   const parsed = categorySchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: "Название 1-50 символов" });
@@ -221,7 +248,7 @@ app.post("/api/categories", (req, res) => {
   res.json({ ok: true, id });
 });
 
-app.put("/api/categories/:id", (req, res) => {
+app.put("/api/categories/:id", requireAdmin, (req, res) => {
   const parsed = categorySchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: "Название 1-50 символов" });
@@ -229,12 +256,12 @@ app.put("/api/categories/:id", (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete("/api/categories/:id", (req, res) => {
+app.delete("/api/categories/:id", requireAdmin, (req, res) => {
   queries.deleteCategory.run(req.params.id);
   res.json({ ok: true });
 });
 
-app.post("/api/flowers", (req, res) => {
+app.post("/api/flowers", requireAdmin, (req, res) => {
   const parsed = flowerSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: "Проверьте поля формы" });
@@ -253,7 +280,7 @@ app.post("/api/flowers", (req, res) => {
   res.json({ ok: true, id });
 });
 
-app.put("/api/flowers/:id", (req, res) => {
+app.put("/api/flowers/:id", requireAdmin, (req, res) => {
   const parsed = flowerSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: "Проверьте поля формы" });
@@ -270,7 +297,7 @@ app.put("/api/flowers/:id", (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete("/api/flowers/:id", (req, res) => {
+app.delete("/api/flowers/:id", requireAdmin, (req, res) => {
   queries.deleteFlower.run(req.params.id);
   res.json({ ok: true });
 });

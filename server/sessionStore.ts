@@ -5,6 +5,22 @@ import type Database from "better-sqlite3";
 type GetCb = (err: unknown, session?: SessionData | null) => void;
 type AnyCb = (err?: unknown) => void;
 
+/** TTL по умолчанию, если в сессии нет cookie.expires/maxAge (в секундах). */
+const DEFAULT_TTL_SECONDS = 24 * 60 * 60;
+
+function computeExpiry(sess: SessionData): string {
+  const cookieExpires = sess.cookie?.expires;
+  if (cookieExpires instanceof Date && !Number.isNaN(cookieExpires.getTime())) {
+    return `datetime('${cookieExpires.toISOString().slice(0, 19).replace("T", " ")}')`;
+  }
+  const maxAge = sess.cookie?.maxAge;
+  const ttlSeconds =
+    typeof maxAge === "number" && Number.isFinite(maxAge) && maxAge > 0
+      ? Math.floor(maxAge / 1000)
+      : DEFAULT_TTL_SECONDS;
+  return `datetime('now', '+${ttlSeconds} seconds')`;
+}
+
 /** Хранилище сессий в SQLite через better-sqlite3 (без уязвимого sqlite3). */
 export class SqliteSessionStore extends session.Store {
   private timer?: NodeJS.Timeout;
@@ -46,10 +62,11 @@ export class SqliteSessionStore extends session.Store {
   set(sid: string, sess: SessionData, cb?: AnyCb): void {
     try {
       const json = JSON.stringify(sess);
+      const expiredSql = computeExpiry(sess);
       this.db.prepare(
         `
-        INSERT INTO sessions (sid, sess, expired) VALUES (?, ?, datetime('now', '+1 day'))
-        ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, expired = datetime('now', '+1 day')
+        INSERT INTO sessions (sid, sess, expired) VALUES (?, ?, ${expiredSql})
+        ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, expired = ${expiredSql}
       `,
       ).run(sid, json);
       cb?.();
@@ -71,9 +88,7 @@ export class SqliteSessionStore extends session.Store {
   touch(sid: string, _sess: SessionData, cb?: AnyCb): void {
     try {
       this.db.prepare(
-        `
-        UPDATE sessions SET expired = datetime('now', '+1 day') WHERE sid = ?
-      `,
+        `UPDATE sessions SET expired = ${computeExpiry(_sess)} WHERE sid = ?`,
       ).run(sid);
       cb?.();
     } catch (e) {

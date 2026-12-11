@@ -45,17 +45,7 @@ export function StoreProvider({ children }: { children: ReactNode }): React.JSX.
     if (flowersResult.status === "fulfilled") {
       const fls = flowersResult.value;
       if (fls.ok && fls.data) {
-        setFlowers(
-          fls.data.map((r) => ({
-            id: String(r.id),
-            name: String(r.name),
-            categoryId: String(r.category_id ?? r.categoryId),
-            price: Number(r.price),
-            image: String(r.image),
-            description: String(r.description),
-            care: String(r.care ?? ""),
-          })),
-        );
+        setFlowers(fls.data);
       }
     }
 

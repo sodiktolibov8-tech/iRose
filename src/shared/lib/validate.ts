@@ -24,5 +24,9 @@ export function validate<T>(
 
 /** Уникальный идентификатор для новых сущностей. */
 export function uid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  // Фолбэк для окружений без crypto.randomUUID
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }

@@ -2,10 +2,9 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { z } from "zod";
 import { validate } from "@/shared/lib/validate";
-import { api } from "@/shared/api/client";
+import { api, ADMIN_TOKEN_KEY } from "@/shared/api/client";
 
 const ADMIN_SESSION_KEY = "irose_admin_session";
-const ADMIN_TOKEN_KEY = "irose_admin_token";
 
 /** Zod-схема формы входа */
 const loginSchema = z.object({
@@ -31,7 +30,9 @@ export default function AdminLogin({
   const [loading, setLoading] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
+  const submit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
     event.preventDefault();
     setError("");
 
@@ -44,7 +45,10 @@ export default function AdminLogin({
     setErrors({});
     setLoading(true);
 
-    const result = await api.auth.login(validation.data!.username, validation.data!.password);
+    const result = await api.auth.login(
+      validation.data!.username,
+      validation.data!.password,
+    );
     setLoading(false);
 
     if (!result.ok) {
@@ -73,7 +77,9 @@ export default function AdminLogin({
         transition={{ duration: 0.24, ease: "easeOut" }}
       >
         <div className="login-head">
-          <div className="login-icon" aria-hidden="true">🔐</div>
+          <div className="login-icon" aria-hidden="true">
+            🔐
+          </div>
           <h2>Вход в админку</h2>
           <p className="login-sub">Введите данные администратора iRose</p>
         </div>
@@ -91,7 +97,11 @@ export default function AdminLogin({
               disabled={loading}
               autoFocus
             />
-            {errors.username && <span className="login-error" role="alert">{errors.username}</span>}
+            {errors.username && (
+              <span className="login-error" role="alert">
+                {errors.username}
+              </span>
+            )}
           </div>
 
           <div className="field">
@@ -104,7 +114,9 @@ export default function AdminLogin({
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                onKeyUp={(event) => setCapsLock(event.getModifierState("CapsLock"))}
+                onKeyUp={(event) =>
+                  setCapsLock(event.getModifierState("CapsLock"))
+                }
                 placeholder="али"
                 disabled={loading}
               />
@@ -118,10 +130,18 @@ export default function AdminLogin({
               </button>
             </div>
             {capsLock && <span className="caps-hint">Caps Lock включён</span>}
-            {errors.password && <span className="login-error" role="alert">{errors.password}</span>}
+            {errors.password && (
+              <span className="login-error" role="alert">
+                {errors.password}
+              </span>
+            )}
           </div>
 
-          {error && <div className="login-error" role="alert">{error}</div>}
+          {error && (
+            <div className="login-error" role="alert">
+              {error}
+            </div>
+          )}
 
           <button type="submit" className="btn login-btn" disabled={loading}>
             {loading ? "Проверка..." : "Войти"}
