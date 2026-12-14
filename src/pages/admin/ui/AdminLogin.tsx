@@ -1,15 +1,10 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { z } from "zod";
 import { validate } from "@/shared/lib/validate";
-import { ADMIN_TOKEN_KEY } from "@/shared/api/client";
+import { api, ADMIN_TOKEN_KEY } from "@/shared/api/client";
 
 const ADMIN_SESSION_KEY = "irose_admin_session";
-
-/** Постоянные данные входа в админку (локальная проверка, без сервера). */
-const ADMIN_USERNAME = "admin";
-const ADMIN_PASSWORD = "irose2026";
-const ADMIN_LOCAL_TOKEN = "local-admin-token";
 
 /** Zod-схема формы входа */
 const loginSchema = z.object({
@@ -22,6 +17,7 @@ export default function AdminLogin({
 }: {
   onSuccess: () => void;
 }): React.JSX.Element {
+  const reduceMotion = useReducedMotion();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -42,21 +38,28 @@ export default function AdminLogin({
     }
     setErrors({});
     setLoading(true);
-
-    // Постоянный пароль: проверяем локально, без запроса к серверу
-    const okAuth =
-      validation.data!.username.toLowerCase() === ADMIN_USERNAME &&
-      validation.data!.password === ADMIN_PASSWORD;
-    setLoading(false);
-
-    if (!okAuth) {
-      setError("Неверное имя или пароль");
-      return;
-    }
-
-    sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
-    sessionStorage.setItem(ADMIN_TOKEN_KEY, ADMIN_LOCAL_TOKEN);
-    onSuccess();
+    void api.auth
+      .login(validation.data!.username, validation.data!.password)
+      .then((result) => {
+        if (!result.ok || !result.data?.token) {
+          setError(
+            result.status === 401
+              ? "Неверное имя или пароль"
+              : "Сервер авторизации недоступен. Запустите API.",
+          );
+          return;
+        }
+        try {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
+          sessionStorage.setItem(ADMIN_TOKEN_KEY, result.data.token);
+        } catch {
+          setError("Не удалось сохранить авторизацию");
+          return;
+        }
+        onSuccess();
+      })
+      .catch(() => setError("Сервер авторизации недоступен"))
+      .finally(() => setLoading(false));
   };
 
   return (
@@ -84,7 +87,7 @@ export default function AdminLogin({
               autoComplete="username"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
-              placeholder="али"
+              placeholder="Имя пользователя"
               disabled={loading}
               autoFocus
             />
@@ -108,7 +111,7 @@ export default function AdminLogin({
                 onKeyUp={(event) =>
                   setCapsLock(event.getModifierState("CapsLock"))
                 }
-                placeholder="али"
+                placeholder="Введите пароль"
                 disabled={loading}
               />
               <button
@@ -128,11 +131,21 @@ export default function AdminLogin({
             )}
           </div>
 
-          {error && (
-            <div className="login-error" role="alert">
-              {error}
-            </div>
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {error && (
+              <motion.div
+                key={error}
+                className="login-error login-error-shake"
+                role="alert"
+                initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: reduceMotion ? 0 : 0.28 }}
+              >
+                {error}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <button type="submit" className="btn login-btn" disabled={loading}>
             {loading ? "Проверка..." : "Войти"}

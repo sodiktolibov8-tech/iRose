@@ -1,149 +1,92 @@
-import { useRef } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { Layout } from "@/shared/ui/Layout";
 import { FlowerCard } from "@/shared/ui/FlowerCard";
 import { useStore } from "@/app/providers/StoreProvider";
 import { localizeSeedCategory, useI18n } from "@/shared/i18n";
-import { useAnimeStagger, useAnimeEnter } from "@/shared/lib/useAnime";
-import { animate } from "animejs";
+import { Reveal, Stagger, StaggerItem } from "@/shared/ui/Reveal";
+import { InteractiveCard } from "@/shared/ui/InteractiveCard";
 
 export default function Home(): React.JSX.Element {
   const { flowers, categories } = useStore();
   const { t, lang } = useI18n();
+  const reduceMotion = useReducedMotion();
   const featured = flowers.slice(0, 3);
-
-  // refs для анимируемых секций
-  const heroRef = useRef<HTMLDivElement>(null);
-  const badgeRef = useRef<HTMLSpanElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const subtitleRef = useRef<HTMLParagraphElement>(null);
-  const heroBtnsRef = useRef<HTMLDivElement>(null);
-
-  const whyTitleRef = useRef<HTMLHeadingElement>(null);
-  const whySubRef = useRef<HTMLParagraphElement>(null);
-  const featuresRef = useRef<HTMLDivElement>(null);
-
-  const popTitleRef = useRef<HTMLHeadingElement>(null);
-  const popSubRef = useRef<HTMLParagraphElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const seeAllRef = useRef<HTMLDivElement>(null);
-
-  const quoteRef = useRef<HTMLQuoteElement>(null);
-
-  const catsTitleRef = useRef<HTMLHeadingElement>(null);
-  const catsSubRef = useRef<HTMLParagraphElement>(null);
-  const filtersRef = useRef<HTMLDivElement>(null);
-
-  // anime.js-анимации
-  useAnimeEnter(heroRef);
-  useAnimeEnter(badgeRef, { delay: 200, translateY: -20 });
-  useAnimeEnter(titleRef, { delay: 250, translateY: 40, scale: 0.85 });
-  useAnimeEnter(subtitleRef, { delay: 550, translateY: 24 });
-  useAnimeStagger(heroBtnsRef, { delay: 200, translateY: 20 });
-  useAnimeEnter(whyTitleRef, { translateY: 30 });
-  useAnimeEnter(whySubRef, { translateY: 10 });
-  useAnimeStagger(featuresRef, { delay: 150, translateY: 20 });
-  useAnimeEnter(popTitleRef, { translateY: 30 });
-  useAnimeEnter(popSubRef, { translateY: 10 });
-  useAnimeStagger(gridRef, { delay: 130, translateY: 40 });
-  useAnimeEnter(seeAllRef);
-  useAnimeEnter(quoteRef, { translateY: 30 });
-  useAnimeEnter(catsTitleRef, { translateY: 30 });
-  useAnimeEnter(catsSubRef, { translateY: 10 });
-  useAnimeStagger(filtersRef, { delay: 130, translateY: 20 });
-
-  const hoverBtn = (e: React.MouseEvent<HTMLElement>): void => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    animate(e.currentTarget, { scale: 1.1, duration: 300, ease: "outBack" });
-  };
-  const leaveBtn = (e: React.MouseEvent<HTMLElement>): void => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    animate(e.currentTarget, { scale: 1, duration: 260, ease: "outQuad" });
-  };
-  const tapBtn = (e: React.MouseEvent<HTMLElement>): void => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    animate(e.currentTarget, { scale: 0.93, duration: 150, ease: "outQuad" });
-  };
-
-  const iconWiggle = (e: React.MouseEvent<HTMLSpanElement>): void => {
-    animate(e.currentTarget, {
-      rotate: [0, -16, 16, 0],
-      scale: [1, 1.12, 1],
-      duration: 750,
-      ease: "inOutQuad",
-    });
-  };
 
   return (
     <Layout>
       {/* ---------- Hero ---------- */}
       <section className="hero">
         <div className="container" style={{ position: "relative" }}>
-          <div ref={heroRef}>
-            <span ref={badgeRef} className="badge">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <span className="badge">
               {t.home.badge}
             </span>
-            <h1 ref={titleRef}>{t.home.title}</h1>
-          </div>
-          <p ref={subtitleRef}>{t.home.subtitle}</p>
-          <div ref={heroBtnsRef} className="hero-btns">
-            <div
-              onMouseEnter={hoverBtn}
-              onMouseLeave={leaveBtn}
-              onMouseDown={tapBtn}
-            >
+            <h1>{t.home.title}</h1>
+          </motion.div>
+          <motion.p
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.58, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {t.home.subtitle}
+          </motion.p>
+          <Stagger className="hero-btns">
+            <StaggerItem>
               <Link to="/catalog" className="btn">
                 {t.home.openCatalog}
               </Link>
-            </div>
-            <div
-              onMouseEnter={hoverBtn}
-              onMouseLeave={leaveBtn}
-              onMouseDown={tapBtn}
-            >
+            </StaggerItem>
+            <StaggerItem>
               <Link to="/admin" className="btn btn-outline">
                 {t.home.forAdmin}
               </Link>
-            </div>
-          </div>
+            </StaggerItem>
+          </Stagger>
         </div>
       </section>
 
       {/* ---------- Преимущества ---------- */}
       <section className="block">
         <div className="container">
-          <h2 ref={whyTitleRef} className="section-title">
-            {t.home.whyTitle}
-          </h2>
-          <p ref={whySubRef} className="section-sub">
-            {t.home.whySub}
-          </p>
-          <div className="feature-row" ref={featuresRef}>
+          <Reveal>
+            <h2 className="section-title">{t.home.whyTitle}</h2>
+          </Reveal>
+          <Reveal delay={0.06}>
+            <p className="section-sub">{t.home.whySub}</p>
+          </Reveal>
+          <Stagger className="feature-row">
             {t.home.features.map((f, i) => (
-              <div key={f.title} className="feature-item">
-                <span className="ico" onMouseEnter={iconWiggle}>
-                  {["🌹", "🚚", "💐", "📷"][i]}
-                </span>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-              </div>
+              <StaggerItem key={f.title}>
+                <InteractiveCard className="feature-item">
+                  <span className="ico">
+                    {["🌹", "🚚", "💐", "📷"][i]}
+                  </span>
+                  <h3>{f.title}</h3>
+                  <p>{f.text}</p>
+                </InteractiveCard>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         </div>
       </section>
 
       {/* ---------- Популярное ---------- */}
       <section className="block tinted">
         <div className="container">
-          <h2 ref={popTitleRef} className="section-title">
-            {t.home.popularTitle}
-          </h2>
-          <p ref={popSubRef} className="section-sub">
-            {t.home.popularSub}
-          </p>
-          <div className="grid" ref={gridRef}>
+          <Reveal>
+            <h2 className="section-title">{t.home.popularTitle}</h2>
+          </Reveal>
+          <Reveal delay={0.06}>
+            <p className="section-sub">{t.home.popularSub}</p>
+          </Reveal>
+          <Stagger className="grid">
             {featured.map((f) => (
-              <div key={f.id}>
+              <StaggerItem key={f.id}>
                 <FlowerCard
                   {...f}
                   categoryName={localizeSeedCategory(
@@ -152,46 +95,43 @@ export default function Home(): React.JSX.Element {
                     lang,
                   )}
                 />
-              </div>
+              </StaggerItem>
             ))}
-          </div>
-          <div ref={seeAllRef} style={{ textAlign: "center", marginTop: 36 }}>
-            <div
-              onMouseEnter={hoverBtn}
-              onMouseLeave={leaveBtn}
-              onMouseDown={tapBtn}
-              style={{ display: "inline-block" }}
-            >
+          </Stagger>
+          <Reveal className="home-see-all">
               <Link to="/catalog" className="btn">
                 {t.home.seeAll}
               </Link>
-            </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ---------- Цитата ---------- */}
       <section className="block">
         <div className="container">
-          <blockquote ref={quoteRef} className="quote">
-            {t.home.quote}
-            <small>{t.home.quoteBy}</small>
-          </blockquote>
+          <Reveal>
+            <blockquote className="quote">
+              {t.home.quote}
+              <small>{t.home.quoteBy}</small>
+            </blockquote>
+          </Reveal>
         </div>
       </section>
 
       {/* ---------- Категории ---------- */}
       <section className="block tinted">
         <div className="container">
-          <h2 ref={catsTitleRef} className="section-title">
-            {t.home.catsTitle}
-          </h2>
-          <p ref={catsSubRef} className="section-sub">
-            {t.home.catsSub}: {categories.length}
-          </p>
-          <div className="filters" style={{ marginBottom: 0 }} ref={filtersRef}>
+          <Reveal>
+            <h2 className="section-title">{t.home.catsTitle}</h2>
+          </Reveal>
+          <Reveal delay={0.06}>
+            <p className="section-sub">
+              {t.home.catsSub}: {categories.length}
+            </p>
+          </Reveal>
+          <Stagger className="filters home-category-filters">
             {categories.map((c) => (
-              <div key={c.id}>
+              <StaggerItem key={c.id}>
                 <Link
                   to={`/catalog?cat=${c.id}`}
                   className="btn btn-outline"
@@ -199,9 +139,9 @@ export default function Home(): React.JSX.Element {
                 >
                   {localizeSeedCategory(c.id, c.name, lang)}
                 </Link>
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         </div>
       </section>
 

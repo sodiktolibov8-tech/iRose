@@ -64,6 +64,13 @@ export function LangSwitch(): React.JSX.Element {
             title={l.name}
             aria-label={l.name}
           >
+            {lang === l.code && (
+              <motion.span
+                className="lang-active-indicator"
+                layoutId={reduceMotion ? undefined : "language-active"}
+                aria-hidden="true"
+              />
+            )}
             <Flag />
           </motion.button>
         );

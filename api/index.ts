@@ -1,20 +1,17 @@
 import express from "express";
-import dotenv from "dotenv";
-
-// Загружаем переменные окружения из .env ДО всего остального
-dotenv.config();
-
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
-import path from "path";
-import fs from "fs";
-import os from "os";
-import { fileURLToPath } from "url";
-import { randomUUID } from "crypto";
-import { z } from "zod";
+import path from "node:path";
+import fs from "node:fs";
+import os from "node:os";
+import { randomUUID } from "node:crypto";
 import { createDb } from "../server/db";
+import {
+  loginSchema,
+  registerCatalogRoutes,
+} from "../server/catalogRoutes";
 
 /**
  * Vercel serverless-версия API.
@@ -34,7 +31,7 @@ const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB ?? 2);
 const tmpDir = path.join(os.tmpdir(), "irose");
 if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
-const { db, queries, seedIfEmpty } = createDb(tmpDir);
+const { queries, seedIfEmpty } = createDb(tmpDir);
 seedIfEmpty();
 
 const uploadsDir = path.join(tmpDir, "uploads");
@@ -67,7 +64,14 @@ app.use(
 /* ---------- CORS ---------- */
 
 if (ORIGIN !== "*") {
-  app.use(cors({ origin: [ORIGIN] }));
+  app.use(
+    cors({
+      origin: [ORIGIN],
+      methods: ["GET", "POST", "PUT", "DELETE"],
+      allowedHeaders: ["Content-Type", "X-Admin-Token"],
+      credentials: true,
+    }),
+  );
 }
 
 /* ---------- JSON body ---------- */
@@ -87,35 +91,6 @@ const apiLimiter = rateLimit({
 });
 
 app.use("/api/", apiLimiter);
-
-/* ---------- Валидационные схемы (Zod) ---------- */
-
-const categorySchema = z.object({ name: z.string().trim().min(1).max(50) });
-
-const flowerSchema = z.object({
-  name: z.string().trim().min(1).max(80),
-  categoryId: z.string().trim().min(1).max(64),
-  price: z.number().positive().max(1_000_000),
-  image: z.string().url().max(500),
-  description: z.string().trim().min(10).max(2000),
-  care: z.string().trim().max(2000).default(""),
-});
-
-const loginSchema = z.object({
-  username: z.string().trim().min(1).max(64),
-  password: z.string().min(1).max(128),
-});
-
-/* ---------- Утилиты ---------- */
-
-function escapeHtml(s: string): string {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
 
 /* ---------- Загрузка файлов ---------- */
 
@@ -143,7 +118,7 @@ const upload = multer({
   },
 });
 
-app.post("/api/upload", (req, res) => {
+app.post("/api/upload", requireAdmin, (req, res) => {
   upload.single("image")(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       const msg =
@@ -168,6 +143,28 @@ app.post("/api/upload", (req, res) => {
 
 /* ---------- Авторизация администратора ---------- */
 
+const adminTokens = new Set<string>();
+
+function extractToken(req: express.Request): string | null {
+  const auth = req.headers.authorization;
+  if (auth?.startsWith("Bearer ")) return auth.slice("Bearer ".length);
+  const header = req.headers["x-admin-token"];
+  return typeof header === "string" && header.length > 0 ? header : null;
+}
+
+function requireAdmin(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+): void {
+  const token = extractToken(req);
+  if (!token || !adminTokens.has(token)) {
+    res.status(401).json({ error: "Требуется авторизация администратора" });
+    return;
+  }
+  next();
+}
+
 app.post("/api/auth/login", (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(401).json({ error: "Неверные данные" });
@@ -182,80 +179,12 @@ app.post("/api/auth/login", (req, res) => {
     return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
   }
 
-  res.json({ token: randomUUID() });
+  const token = randomUUID();
+  adminTokens.add(token);
+  res.json({ token });
 });
 
-/* ---------- Публичное API ---------- */
-
-app.get("/api/categories", (_req, res) => {
-  res.json(queries.getCategories.all());
-});
-
-app.get("/api/flowers", (_req, res) => {
-  const rows = queries.getFlowers.all() as Array<Record<string, unknown>>;
-  res.json(
-    rows.map((r) => ({
-      ...r,
-      name: escapeHtml(String(r.name)),
-      description: escapeHtml(String(r.description)),
-      care: escapeHtml(String(r.care ?? "")),
-    })),
-  );
-});
-
-app.get("/api/flowers/:id", (req, res) => {
-  const row = queries.getFlowerById.get(req.params.id) as
-    | Record<string, unknown>
-    | undefined;
-  if (!row) return res.status(404).json({ error: "Не найдено" });
-  res.json({
-    ...row,
-    name: escapeHtml(String(row.name)),
-    description: escapeHtml(String(row.description)),
-    care: escapeHtml(String(row.care ?? "")),
-  });
-});
-
-/* ---------- API управления каталогом ---------- */
-
-app.post("/api/categories", (req, res) => {
-  const parsed = categorySchema.safeParse(req.body);
-  if (!parsed.success)
-    return res.status(400).json({ error: "Название 1-50 символов" });
-
-  const id = `cat-${randomUUID().slice(0, 8)}`;
-  queries.insertCategory.run(id, parsed.data.name);
-  res.json({ ok: true, id });
-});
-
-app.delete("/api/categories/:id", (req, res) => {
-  queries.deleteCategory.run(req.params.id);
-  res.json({ ok: true });
-});
-
-app.post("/api/flowers", (req, res) => {
-  const parsed = flowerSchema.safeParse(req.body);
-  if (!parsed.success)
-    return res.status(400).json({ error: "Проверьте поля формы" });
-
-  const d = parsed.data;
-  const id = `fl-${randomUUID().slice(0, 8)}`;
-  queries.insertFlower.run(
-    id,
-    d.name,
-    d.categoryId,
-    d.price,
-    d.image,
-    d.description,
-    d.care,
-  );
-  res.json({ ok: true, id });
-});
-
-app.delete("/api/flowers/:id", (req, res) => {
-  queries.deleteFlower.run(req.params.id);
-  res.json({ ok: true });
-});
+registerCatalogRoutes(app, queries, requireAdmin);
 
 /* ---------- Экспорт для Vercel ---------- */
 

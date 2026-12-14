@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Layout } from "@/shared/ui/Layout";
 import { useUser, type UserProfile } from "@/app/providers/UserProvider";
 import { useI18n } from "@/shared/i18n";
+import { Reveal } from "@/shared/ui/Reveal";
 
 type Mode = "auth" | "register";
 
@@ -20,7 +21,9 @@ export default function ProfilePage(): React.JSX.Element {
             onLogout={logout}
           />
         ) : (
-          <AuthPanel onLogin={login} onRegister={register} />
+          <Reveal className="profile-auth-reveal">
+            <AuthPanel onLogin={login} onRegister={register} />
+          </Reveal>
         )}
       </div>
     </Layout>
@@ -37,6 +40,7 @@ function AuthPanel({
   onRegister: (u: string, e: string, p: string) => Promise<boolean>;
 }): React.JSX.Element {
   const { t } = useI18n();
+  const reduceMotion = useReducedMotion();
   const p = t.profile;
   const [mode, setMode] = useState<Mode>("auth");
   const [username, setUsername] = useState("");
@@ -90,7 +94,15 @@ function AuthPanel({
             setMode("auth");
             setError("");
           }}
+          type="button"
         >
+          {mode === "auth" && (
+            <motion.span
+              className="profile-tab-indicator"
+              layoutId={reduceMotion ? undefined : "profile-tab"}
+              aria-hidden="true"
+            />
+          )}
           {p.tabLogin}
         </button>
         <button
@@ -101,7 +113,15 @@ function AuthPanel({
             setMode("register");
             setError("");
           }}
+          type="button"
         >
+          {mode === "register" && (
+            <motion.span
+              className="profile-tab-indicator"
+              layoutId={reduceMotion ? undefined : "profile-tab"}
+              aria-hidden="true"
+            />
+          )}
           {p.tabRegister}
         </button>
       </div>
@@ -156,11 +176,21 @@ function AuthPanel({
             </button>
           </div>
         </div>
-        {error && (
-          <div className="login-error" role="alert">
-            {error}
-          </div>
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {error && (
+            <motion.div
+              key={error}
+              className="login-error"
+              role="alert"
+              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18 }}
+            >
+              {error}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <button
           className="btn-glass btn-glass-wide"
           type="submit"
@@ -294,6 +324,7 @@ function ProfileEditor({
   onLogout: () => void;
 }): React.JSX.Element {
   const { t, lang } = useI18n();
+  const reduceMotion = useReducedMotion();
   const p = t.profile;
   const { changePassword, deleteAccount } = useUser();
   const [draft, setDraft] = useState({
@@ -356,182 +387,204 @@ function ProfileEditor({
   return (
     <div className="profile-layout">
       {/* ----- Шапка профиля с аватаром ----- */}
-      <div className="panel profile-hero ios-hero">
-        <div className="hero-shine" aria-hidden />
-        <Avatar
-          user={user}
-          onChange={(dataUrl) => {
-            void onUpdate({ avatar: dataUrl }).then(flashSaved);
-          }}
-        />
-        <div className="hero-info">
-          <div className="hero-name-row">
-            <h1>{draft.name || user.username}</h1>
-            <span className="hero-status" title={p.online}>
-              <span className="status-dot" />
-              {p.online}
-            </span>
+      <Reveal className="profile-hero-reveal">
+        <div className="panel profile-hero ios-hero">
+          <div className="hero-shine" aria-hidden />
+          <Avatar
+            user={user}
+            onChange={(dataUrl) => {
+              void onUpdate({ avatar: dataUrl }).then(flashSaved);
+            }}
+          />
+          <div className="hero-info">
+            <div className="hero-name-row">
+              <h1>{draft.name || user.username}</h1>
+              <span className="hero-status" title={p.online}>
+                <span className="status-dot" />
+                {p.online}
+              </span>
+            </div>
+            <p className="hero-username">@{draft.username}</p>
+            <div className="hero-meta">
+              <span className="hero-since">
+                🌸 {p.memberSince.replace("{date}", memberSince)}
+              </span>
+              <span className="hero-bio" title={user.bio}>
+                {user.bio || p.noBio}
+              </span>
+            </div>
           </div>
-          <p className="hero-username">@{draft.username}</p>
-          <div className="hero-meta">
-            <span className="hero-since">
-              🌸 {p.memberSince.replace("{date}", memberSince)}
+          <div className="hero-actions">
+            <span className={saved ? "profile-saved visible" : "profile-saved"}>
+              {p.saved}
             </span>
-            <span className="hero-bio" title={user.bio}>
-              {user.bio || p.noBio}
-            </span>
+            <button
+              className="btn-glass"
+              onClick={() => setShowSettings((s) => !s)}
+            >
+              {p.settings}
+            </button>
           </div>
         </div>
-        <div className="hero-actions">
-          <span className={saved ? "profile-saved visible" : "profile-saved"}>
-            {p.saved}
-          </span>
-          <button
-            className="btn-glass"
-            onClick={() => setShowSettings((s) => !s)}
-          >
-            {p.settings}
-          </button>
-        </div>
-      </div>
+      </Reveal>
 
       {/* ----- Панель настроек ----- */}
-      {showSettings && (
-        <motion.div
-          className="panel profile-settings"
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <h2>{p.settingsTitle}</h2>
-          <form className="pass-form" onSubmit={submitPassword}>
-            <div className="field">
-              <label htmlFor="ps-old">{p.currentPassword}</label>
-              <div className="pass-wrap">
-                <input
-                  id="ps-old"
-                  type={showOld ? "text" : "password"}
-                  value={oldPass}
-                  onChange={(e) => setOldPass(e.target.value)}
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  className="eye-btn"
-                  aria-label={showOld ? p.hidePassword : p.showPassword}
-                  onClick={() => setShowOld((v) => !v)}
-                >
-                  {showOld ? "👁" : "🙈"}
-                </button>
+      <AnimatePresence initial={false}>
+        {showSettings && (
+          <motion.div
+            className="panel profile-settings"
+            initial={reduceMotion ? false : { opacity: 0, y: -8, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -6, height: 0 }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.28,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            style={{ overflow: "hidden" }}
+          >
+            <h2>{p.settingsTitle}</h2>
+            <form className="pass-form" onSubmit={submitPassword}>
+              <div className="field">
+                <label htmlFor="ps-old">{p.currentPassword}</label>
+                <div className="pass-wrap">
+                  <input
+                    id="ps-old"
+                    type={showOld ? "text" : "password"}
+                    value={oldPass}
+                    onChange={(e) => setOldPass(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    className="eye-btn"
+                    aria-label={showOld ? p.hidePassword : p.showPassword}
+                    onClick={() => setShowOld((v) => !v)}
+                  >
+                    {showOld ? "👁" : "🙈"}
+                  </button>
+                </div>
               </div>
+              <div className="field">
+                <label htmlFor="ps-new">{p.newPassword}</label>
+                <div className="pass-wrap">
+                  <input
+                    id="ps-new"
+                    type={showNew ? "text" : "password"}
+                    value={newPass}
+                    onChange={(e) => setNewPass(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    className="eye-btn"
+                    aria-label={showNew ? p.hidePassword : p.showPassword}
+                    onClick={() => setShowNew((v) => !v)}
+                  >
+                    {showNew ? "👁" : "🙈"}
+                  </button>
+                </div>
+              </div>
+              <AnimatePresence mode="wait" initial={false}>
+                {passMsg && (
+                  <motion.div
+                    key={passMsg}
+                    className="login-error"
+                    role="alert"
+                    initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                  >
+                    {passMsg}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <button className="btn btn-sm" type="submit">
+                {p.changePassword}
+              </button>
+            </form>
+            <div className="danger-zone">
+              <button
+                className="btn btn-outline btn-sm danger-btn"
+                onClick={() => {
+                  if (window.confirm(p.deleteAccountConfirm)) deleteAccount();
+                }}
+              >
+                {p.deleteAccount}
+              </button>
             </div>
-            <div className="field">
-              <label htmlFor="ps-new">{p.newPassword}</label>
-              <div className="pass-wrap">
-                <input
-                  id="ps-new"
-                  type={showNew ? "text" : "password"}
-                  value={newPass}
-                  onChange={(e) => setNewPass(e.target.value)}
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  className="eye-btn"
-                  aria-label={showNew ? p.hidePassword : p.showPassword}
-                  onClick={() => setShowNew((v) => !v)}
-                >
-                  {showNew ? "👁" : "🙈"}
-                </button>
-              </div>
-            </div>
-            {passMsg && (
-              <div className="login-error" role="alert">
-                {passMsg}
-              </div>
-            )}
-            <button className="btn btn-sm" type="submit">
-              {p.changePassword}
-            </button>
-          </form>
-          <div className="danger-zone">
-            <button
-              className="btn btn-outline btn-sm danger-btn"
-              onClick={() => {
-                if (window.confirm(p.deleteAccountConfirm)) deleteAccount();
-              }}
-            >
-              {p.deleteAccount}
-            </button>
-          </div>
-        </motion.div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ----- Данные профиля: модульная панель как в iOS Settings ----- */}
-      <div className="panel profile-card ios-groups">
-        <div className="profile-head">
-          <div>
-            <h2>{p.personalData}</h2>
-            <p className="profile-sub">{p.autoSave}</p>
+      <Reveal className="profile-card-reveal">
+        <div className="panel profile-card ios-groups">
+          <div className="profile-head">
+            <div>
+              <h2>{p.personalData}</h2>
+              <p className="profile-sub">{p.autoSave}</p>
+            </div>
           </div>
-        </div>
 
-        <div className="ios-group">
-          <p className="ios-group-label">{p.groupIdentity}</p>
-          <div className="ios-row">
-            <span className="ios-row-icon i-blue">👤</span>
-            <label htmlFor="pp-name">{p.nameLabel}</label>
-            <input id="pp-name" value={draft.name} onChange={set("name")} />
+          <div className="ios-group">
+            <p className="ios-group-label">{p.groupIdentity}</p>
+            <div className="ios-row">
+              <span className="ios-row-icon i-blue">👤</span>
+              <label htmlFor="pp-name">{p.nameLabel}</label>
+              <input id="pp-name" value={draft.name} onChange={set("name")} />
+            </div>
+            <div className="ios-row">
+              <span className="ios-row-icon i-purple">＠</span>
+              <label htmlFor="pp-username">{p.loginName}</label>
+              <input
+                id="pp-username"
+                value={draft.username}
+                onChange={set("username")}
+              />
+            </div>
           </div>
-          <div className="ios-row">
-            <span className="ios-row-icon i-purple">＠</span>
-            <label htmlFor="pp-username">{p.loginName}</label>
-            <input
-              id="pp-username"
-              value={draft.username}
-              onChange={set("username")}
+
+          <div className="ios-group">
+            <p className="ios-group-label">{p.groupContacts}</p>
+            <div className="ios-row">
+              <span className="ios-row-icon i-red">✉️</span>
+              <label htmlFor="pp-email">Email</label>
+              <input
+                id="pp-email"
+                type="email"
+                value={draft.email}
+                onChange={set("email")}
+              />
+            </div>
+            <div className="ios-row">
+              <span className="ios-row-icon i-green">📞</span>
+              <label htmlFor="pp-phone">{p.phoneLabel}</label>
+              <input
+                id="pp-phone"
+                value={draft.phone}
+                onChange={set("phone")}
+                placeholder="+7 900 000-00-00"
+              />
+            </div>
+          </div>
+
+          <div className="ios-group">
+            <p className="ios-group-label">{p.groupAbout}</p>
+            <textarea
+              id="pp-bio"
+              rows={3}
+              value={draft.bio}
+              onChange={set("bio")}
+              placeholder={p.bioPlaceholder}
             />
           </div>
-        </div>
 
-        <div className="ios-group">
-          <p className="ios-group-label">{p.groupContacts}</p>
-          <div className="ios-row">
-            <span className="ios-row-icon i-red">✉️</span>
-            <label htmlFor="pp-email">Email</label>
-            <input
-              id="pp-email"
-              type="email"
-              value={draft.email}
-              onChange={set("email")}
-            />
-          </div>
-          <div className="ios-row">
-            <span className="ios-row-icon i-green">📞</span>
-            <label htmlFor="pp-phone">{p.phoneLabel}</label>
-            <input
-              id="pp-phone"
-              value={draft.phone}
-              onChange={set("phone")}
-              placeholder="+7 900 000-00-00"
-            />
-          </div>
+          <button className="btn-glass btn-glass-wide" onClick={onLogout}>
+            {p.logout}
+          </button>
         </div>
-
-        <div className="ios-group">
-          <p className="ios-group-label">{p.groupAbout}</p>
-          <textarea
-            id="pp-bio"
-            rows={3}
-            value={draft.bio}
-            onChange={set("bio")}
-            placeholder={p.bioPlaceholder}
-          />
-        </div>
-
-        <button className="btn-glass btn-glass-wide" onClick={onLogout}>
-          {p.logout}
-        </button>
-      </div>
+      </Reveal>
     </div>
   );
 }

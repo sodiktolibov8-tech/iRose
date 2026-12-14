@@ -24,6 +24,7 @@ export default function AdminPage(): React.JSX.Element {
     updateFlower,
   } = useStore();
   const { t, lang } = useI18n();
+  const reduceMotion = useReducedMotion();
   const [search, setSearch] = useState("");
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [categoryName, setCategoryName] = useState("");
@@ -80,22 +81,36 @@ export default function AdminPage(): React.JSX.Element {
             </button>
           </div>
           <div className="admin-tabs-nav" role="tablist">
-            <button
+            <motion.button
               role="tab"
               aria-selected={false}
               className="admin-tab"
               onClick={() => setTab("shop")}
+              type="button"
+              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
             >
+              <motion.span
+                className="admin-tab-indicator"
+                layoutId={reduceMotion ? undefined : "admin-tab"}
+                aria-hidden="true"
+              />
               🌸 {t.admin.tabCatalog}
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               role="tab"
               aria-selected={true}
               className="admin-tab active"
               onClick={() => setTab("users")}
+              type="button"
+              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
             >
+              <motion.span
+                className="admin-tab-indicator"
+                layoutId={reduceMotion ? undefined : "admin-tab"}
+                aria-hidden="true"
+              />
               👤 {t.admin.tabUsers}
-            </button>
+            </motion.button>
           </div>
           <AdminUsersPanel />
         </div>
@@ -131,22 +146,31 @@ export default function AdminPage(): React.JSX.Element {
           </button>
         </div>
         <div className="admin-tabs-nav" role="tablist">
-          <button
+          <motion.button
             role="tab"
             aria-selected={true}
             className="admin-tab active"
             onClick={() => setTab("shop")}
+            type="button"
+            whileTap={reduceMotion ? undefined : { scale: 0.97 }}
           >
+            <motion.span
+              className="admin-tab-indicator"
+              layoutId={reduceMotion ? undefined : "admin-tab"}
+              aria-hidden="true"
+            />
             🌸 {t.admin.tabCatalog}
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             role="tab"
             aria-selected={false}
             className="admin-tab"
             onClick={() => setTab("users")}
+            type="button"
+            whileTap={reduceMotion ? undefined : { scale: 0.97 }}
           >
             👤 {t.admin.tabUsers}
-          </button>
+          </motion.button>
         </div>
 
         <div className="admin-stats">
@@ -245,8 +269,19 @@ export default function AdminPage(): React.JSX.Element {
                 <AddFlowerForm />
               </div>
               <div className="admin-product-list">
-                {filteredFlowers.map(({ flower: f, data }) => (
-                  <motion.div className="admin-product-row" key={f.id} layout>
+                {filteredFlowers.map(({ flower: f, data }, index) => (
+                  <motion.div
+                    className="admin-product-row"
+                    key={f.id}
+                    layout
+                    initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.4,
+                      delay: reduceMotion ? 0 : index * 0.04,
+                    }}
+                  >
                     <img src={f.image} alt={data.name} />
                     <div className="grow">
                       <b>{data.name}</b>

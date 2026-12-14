@@ -132,10 +132,21 @@ export function Sidebar(): React.JSX.Element {
                 }
                 onClick={closeMenu}
               >
-                <span className="sidebar-icon" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span className="sidebar-label">{item.label}</span>
+                {({ isActive }) =>
+                  <>
+                    {isActive && (
+                      <motion.span
+                        className="sidebar-active-indicator"
+                        layoutId={reduceMotion ? undefined : "sidebar-active"}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="sidebar-icon" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span className="sidebar-label">{item.label}</span>
+                  </>
+                }
               </NavLink>
             ))}
           </nav>

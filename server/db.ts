@@ -1,9 +1,6 @@
 import Database from "better-sqlite3";
-import path from "path";
-import fs from "fs";
-import { fileURLToPath } from "url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+import path from "node:path";
+import fs from "node:fs";
 
 interface SeedFlower {
   id: string;
@@ -35,15 +32,10 @@ interface FlowerRow {
   care: string;
 }
 
-interface FlowerPriceRow {
-  id: string;
-  price: number;
-}
-
 const resolveDataDir = (): string => {
   const configured = process.env.IROSE_DATA_DIR?.trim();
   if (configured && path.isAbsolute(configured)) return configured;
-  return path.join(__dirname, "..", "data");
+  return path.join(import.meta.dirname, "..", "data");
 };
 
 const dataDir = resolveDataDir();
@@ -226,15 +218,12 @@ function makeQueries(d: Database.Database) {
     deleteFlower: d.prepare<[string], unknown>(
       "DELETE FROM flowers WHERE id = ?",
     ),
-    getFlowerPrice: d.prepare<[string], FlowerPriceRow>(
-      "SELECT id, price FROM flowers WHERE id = ?",
-    ),
   };
 }
 
 /** Фабрика БД для serverless-окружения (Vercel): отдельный экземпляр в /tmp. */
 const initializeDb = (dir: string): Database.Database => {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true });
   const instance = new Database(path.join(dir, "irose.db"));
   instance.pragma("journal_mode = WAL");
   instance.pragma("foreign_keys = ON");
@@ -243,21 +232,19 @@ const initializeDb = (dir: string): Database.Database => {
 };
 
 export function createDb(dir: string): {
-  db: Database.Database;
   queries: Queries;
   seedIfEmpty: () => void;
 } {
-  const tmpDb = initializeDb(dir);
+  const db = initializeDb(dir);
   return {
-    db: tmpDb,
-    queries: makeQueries(tmpDb),
-    seedIfEmpty: () => seedInto(tmpDb),
+    queries: makeQueries(db),
+    seedIfEmpty: () => seedInto(db),
   };
 }
 
 let defaultDb: Database.Database | null = null;
 
-export function getDefaultDb(): Database.Database {
+function getDefaultDb(): Database.Database {
   defaultDb ??= initializeDb(dataDir);
   return defaultDb;
 }

@@ -1,5 +1,11 @@
 import { Link, NavLink } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
 import type { ReactNode } from "react";
 import { LivingBackground } from "./LivingBackground";
 import { LangSwitch } from "./LangSwitch";
@@ -50,23 +56,52 @@ export function Logo(): React.JSX.Element {
 export function Header(): React.JSX.Element {
   const { t } = useI18n();
   const { user } = useUser();
-  const linkClass = ({ isActive }: { isActive: boolean }): string =>
-    isActive ? "active" : "";
+  const reduceMotion = useReducedMotion();
 
   return (
     <header>
+      <ScrollProgress />
       <div className="container nav">
         <Logo />
         <nav>
           <ul>
             <li>
-              <NavLink to="/" end className={linkClass}>
-                {t.nav.home}
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                {({ isActive }) => (
+                  <>
+                    {t.nav.home}
+                    {isActive && (
+                      <motion.span
+                        className="nav-active-indicator"
+                        layoutId={reduceMotion ? undefined : "header-nav"}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </>
+                )}
               </NavLink>
             </li>
             <li>
-              <NavLink to="/catalog" className={linkClass}>
-                {t.nav.catalog}
+              <NavLink
+                to="/catalog"
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                {({ isActive }) => (
+                  <>
+                    {t.nav.catalog}
+                    {isActive && (
+                      <motion.span
+                        className="nav-active-indicator"
+                        layoutId={reduceMotion ? undefined : "header-nav"}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </>
+                )}
               </NavLink>
             </li>
           </ul>
@@ -114,6 +149,27 @@ export function Header(): React.JSX.Element {
   );
 }
 
+function ScrollProgress(): React.JSX.Element {
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  return (
+    <motion.div
+      className="scroll-progress"
+      style={{
+        scaleX: reduceMotion ? scrollYProgress : progress,
+        transformOrigin: "0% 50%",
+      }}
+      aria-hidden="true"
+    />
+  );
+}
+
 export function Footer(): React.JSX.Element {
   const { t } = useI18n();
   return (
@@ -157,15 +213,19 @@ export function Toast({
   message: string | null;
 }): React.JSX.Element | null {
   const reduceMotion = useReducedMotion();
-  if (!message) return null;
   return (
-    <motion.div
-      className="toast show"
-      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-    >
-      {message}
-    </motion.div>
+    <AnimatePresence>
+      {message && (
+        <motion.div
+          className="toast show"
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? undefined : { opacity: 0, y: 12 }}
+          transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {message}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

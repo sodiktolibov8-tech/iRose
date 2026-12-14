@@ -4,27 +4,12 @@ export type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "irose-theme";
 
-const THEME_MODES: readonly ThemeMode[] = ["light", "dark", "system"];
-
-const darkQuery =
-  typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(prefers-color-scheme: dark)")
-    : null;
-
 const listeners = new Set<() => void>();
 
 let mode: ThemeMode = readStoredMode();
 
 function readStoredMode(): ThemeMode {
-  if (typeof window === "undefined") return "system";
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return THEME_MODES.includes(saved as ThemeMode)
-      ? (saved as ThemeMode)
-      : "system";
-  } catch {
-    return "system";
-  }
+  return "light";
 }
 
 function persist(value: ThemeMode): void {
@@ -55,35 +40,27 @@ export function subscribe(listener: () => void): () => void {
 }
 
 function resolveTheme(value: ThemeMode): ResolvedTheme {
-  if (value === "system") {
-    return darkQuery?.matches ? "dark" : "light";
-  }
-  return value;
+  void value;
+  return "light";
 }
 
 function emit(): void {
   for (const listener of listeners) listener();
 }
 
-function applyTheme(resolved: ResolvedTheme): void {
+function applyTheme(_resolved: ResolvedTheme): void {
   const root = document.documentElement;
-  root.classList.toggle("dark", resolved === "dark");
-  root.style.colorScheme = resolved;
+  root.classList.remove("dark");
+  root.style.colorScheme = "light";
   const meta = document.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute("content", resolved === "dark" ? "#191320" : "#fffaf9");
+  meta?.setAttribute("content", "#ffffff");
 }
 
-export function setMode(value: ThemeMode): void {
-  mode = value;
-  persist(value);
-  applyTheme(resolveTheme(value));
+export function setMode(_value: ThemeMode): void {
+  mode = "light";
+  persist("light");
+  applyTheme("light");
   emit();
 }
-
-darkQuery?.addEventListener("change", () => {
-  if (mode !== "system") return;
-  applyTheme(resolveTheme("system"));
-  emit();
-});
 
 applyTheme(resolveTheme(mode));
