@@ -9,6 +9,9 @@ import {
   localizeSeedFlower,
   useI18n,
 } from "@/shared/i18n";
+import { getAdminToken, ADMIN_TOKEN_KEY } from "@/shared/api/client";
+import AdminLogin from "./AdminLogin";
+import AdminUsersPanel from "./AdminUsersPanel";
 import type { Flower } from "@/entities/flower/model/types";
 
 export default function AdminPage(): React.JSX.Element {
@@ -25,8 +28,12 @@ export default function AdminPage(): React.JSX.Element {
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [categoryName, setCategoryName] = useState("");
   const [editingFlower, setEditingFlower] = useState<Flower | null>(null);
+  // Нет токена — показываем модалку входа вместо панели
+  const [authed, setAuthed] = useState(() => Boolean(getAdminToken()));
+  const [tab, setTab] = useState<"shop" | "users">("shop");
 
-  // Локализованные данные каждого цветка считаются один раз на рендер
+  // Хук должен вызываться до любого условного return, иначе React падает
+  // с ошибкой «Rendered fewer hooks than expected» и страница становится белой
   const localizedFlowers = useMemo(
     () =>
       flowers.map((f) => ({
@@ -40,6 +47,62 @@ export default function AdminPage(): React.JSX.Element {
     [flowers, lang],
   );
 
+  if (!authed) {
+    return (
+      <Layout>
+        <AdminLogin onSuccess={() => setAuthed(true)} />
+      </Layout>
+    );
+  }
+
+  if (tab === "users") {
+    return (
+      <Layout>
+        <div className="container admin-dashboard">
+          <div className="admin-topbar">
+            <div>
+              <p className="admin-eyebrow">{t.admin.eyebrow}</p>
+              <h1>{t.admin.title}</h1>
+            </div>
+            <button
+              className="btn btn-outline admin-logout-btn"
+              onClick={() => {
+                try {
+                  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+                  sessionStorage.removeItem("irose_admin_session");
+                } catch {
+                  /* noop */
+                }
+                setAuthed(false);
+              }}
+            >
+              ⎋ {t.admin.logout}
+            </button>
+          </div>
+          <div className="admin-tabs-nav" role="tablist">
+            <button
+              role="tab"
+              aria-selected={false}
+              className="admin-tab"
+              onClick={() => setTab("shop")}
+            >
+              🌸 {t.admin.tabCatalog}
+            </button>
+            <button
+              role="tab"
+              aria-selected={true}
+              className="admin-tab active"
+              onClick={() => setTab("users")}
+            >
+              👤 {t.admin.tabUsers}
+            </button>
+          </div>
+          <AdminUsersPanel />
+        </div>
+      </Layout>
+    );
+  }
+
   const filteredFlowers = localizedFlowers.filter(({ data }) =>
     data.name.toLowerCase().includes(search.toLowerCase()),
   );
@@ -52,6 +115,38 @@ export default function AdminPage(): React.JSX.Element {
             <p className="admin-eyebrow">{t.admin.eyebrow}</p>
             <h1>{t.admin.title}</h1>
           </div>
+          <button
+            className="btn btn-outline admin-logout-btn"
+            onClick={() => {
+              try {
+                sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+                sessionStorage.removeItem("irose_admin_session");
+              } catch {
+                /* noop */
+              }
+              setAuthed(false);
+            }}
+          >
+            ⎋ {t.admin.logout}
+          </button>
+        </div>
+        <div className="admin-tabs-nav" role="tablist">
+          <button
+            role="tab"
+            aria-selected={true}
+            className="admin-tab active"
+            onClick={() => setTab("shop")}
+          >
+            🌸 {t.admin.tabCatalog}
+          </button>
+          <button
+            role="tab"
+            aria-selected={false}
+            className="admin-tab"
+            onClick={() => setTab("users")}
+          >
+            👤 {t.admin.tabUsers}
+          </button>
         </div>
 
         <div className="admin-stats">

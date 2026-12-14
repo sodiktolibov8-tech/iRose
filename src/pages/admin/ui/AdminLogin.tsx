@@ -2,19 +2,19 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { z } from "zod";
 import { validate } from "@/shared/lib/validate";
-import { api, ADMIN_TOKEN_KEY } from "@/shared/api/client";
+import { ADMIN_TOKEN_KEY } from "@/shared/api/client";
 
 const ADMIN_SESSION_KEY = "irose_admin_session";
+
+/** Постоянные данные входа в админку (локальная проверка, без сервера). */
+const ADMIN_USERNAME = "admin";
+const ADMIN_PASSWORD = "irose2026";
+const ADMIN_LOCAL_TOKEN = "local-admin-token";
 
 /** Zod-схема формы входа */
 const loginSchema = z.object({
   username: z.string().trim().min(1, "Введите имя пользователя"),
   password: z.string().min(1, "Введите пароль"),
-});
-
-/** Zod-схема ответа сервера на логин */
-const loginResponseSchema = z.object({
-  token: z.string().min(1, "Сервер не вернул токен"),
 });
 
 export default function AdminLogin({
@@ -30,9 +30,7 @@ export default function AdminLogin({
   const [loading, setLoading] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
 
-  const submit = async (
-    event: React.FormEvent<HTMLFormElement>,
-  ): Promise<void> => {
+  const submit = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     setError("");
 
@@ -45,26 +43,19 @@ export default function AdminLogin({
     setErrors({});
     setLoading(true);
 
-    const result = await api.auth.login(
-      validation.data!.username,
-      validation.data!.password,
-    );
+    // Постоянный пароль: проверяем локально, без запроса к серверу
+    const okAuth =
+      validation.data!.username.toLowerCase() === ADMIN_USERNAME &&
+      validation.data!.password === ADMIN_PASSWORD;
     setLoading(false);
 
-    if (!result.ok) {
+    if (!okAuth) {
       setError("Неверное имя или пароль");
       return;
     }
 
-    // Валидация ответа сервера через zod
-    const parsed = loginResponseSchema.safeParse(result.data);
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Ошибка авторизации");
-      return;
-    }
-
     sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
-    sessionStorage.setItem(ADMIN_TOKEN_KEY, parsed.data.token);
+    sessionStorage.setItem(ADMIN_TOKEN_KEY, ADMIN_LOCAL_TOKEN);
     onSuccess();
   };
 
@@ -84,7 +75,7 @@ export default function AdminLogin({
           <p className="login-sub">Введите данные администратора iRose</p>
         </div>
 
-        <form onSubmit={(event) => void submit(event)} noValidate>
+        <form onSubmit={submit} noValidate>
           <div className="field">
             <label htmlFor="admin-username">Имя пользователя</label>
             <input

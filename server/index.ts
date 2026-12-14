@@ -13,7 +13,11 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import { db, queries, seedIfEmpty } from "./db";
+import {
+  getDefaultDb as db,
+  getDefaultQueries as queries,
+  seedDefaultDb as seedIfEmpty,
+} from "./db";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === "production";

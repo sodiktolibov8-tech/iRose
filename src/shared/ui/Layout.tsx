@@ -5,6 +5,7 @@ import { LivingBackground } from "./LivingBackground";
 import { LangSwitch } from "./LangSwitch";
 import { Sidebar } from "./Sidebar";
 import { useI18n } from "@/shared/i18n";
+import { useUser } from "@/app/providers/UserProvider";
 
 /** Единый анимированный логотип iRose 🌸 (шапка и футер). */
 export function Logo(): React.JSX.Element {
@@ -48,6 +49,7 @@ export function Logo(): React.JSX.Element {
 
 export function Header(): React.JSX.Element {
   const { t } = useI18n();
+  const { user } = useUser();
   const linkClass = ({ isActive }: { isActive: boolean }): string =>
     isActive ? "active" : "";
 
@@ -70,6 +72,24 @@ export function Header(): React.JSX.Element {
           </ul>
         </nav>
         <div className="header-actions">
+          <NavLink
+            to="/profile"
+            className={({ isActive }) =>
+              `header-admin-link ${isActive ? "active" : ""}`
+            }
+            aria-label="Профиль"
+          >
+            <svg
+              className="header-admin-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M12 12a4.2 4.2 0 1 0 0-8.4A4.2 4.2 0 0 0 12 12Zm0 2.1c-3.6 0-8 1.8-8 5.3V21h16v-1.6c0-3.5-4.4-5.3-8-5.3Z" />
+            </svg>
+            <span className="header-admin-label">
+              {user ? user.name || user.username : "Профиль"}
+            </span>
+          </NavLink>
           <NavLink
             to="/admin"
             className={({ isActive }) =>

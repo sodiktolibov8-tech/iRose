@@ -2,7 +2,11 @@ import { Link, useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Layout } from "@/shared/ui/Layout";
 import { useFlowerWithCategory } from "@/entities/flower/model/useFlowerWithCategory";
-import { localizeSeedCategory, localizeSeedFlower, useI18n } from "@/shared/i18n";
+import {
+  localizeSeedCategory,
+  localizeSeedFlower,
+  useI18n,
+} from "@/shared/i18n";
 
 export default function FlowerDetailPage(): React.JSX.Element {
   const { id } = useParams<{ id: string }>();
@@ -28,7 +32,11 @@ export default function FlowerDetailPage(): React.JSX.Element {
     { name: flower.name, description: flower.description, care: flower.care },
     lang,
   );
-  const localizedCategory = localizeSeedCategory(flower.categoryId, categoryName, lang);
+  const localizedCategory = localizeSeedCategory(
+    flower.categoryId,
+    categoryName,
+    lang,
+  );
 
   return (
     <Layout>
@@ -38,12 +46,20 @@ export default function FlowerDetailPage(): React.JSX.Element {
           alt={localizedFlower.name}
           initial={reduceMotion ? false : { opacity: 0, x: -64, scale: 0.96 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={reduceMotion ? { duration: 0.2 } : { duration: 0.8, ease: "easeOut" }}
+          transition={
+            reduceMotion
+              ? { duration: 0.2 }
+              : { duration: 0.8, ease: "easeOut" }
+          }
         />
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, x: 64 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={reduceMotion ? { duration: 0.2 } : { duration: 0.8, delay: 0.15, ease: "easeOut" }}
+          transition={
+            reduceMotion
+              ? { duration: 0.2 }
+              : { duration: 0.8, delay: 0.15, ease: "easeOut" }
+          }
         >
           <span className="badge">{localizedCategory}</span>
           <h1>{localizedFlower.name}</h1>
