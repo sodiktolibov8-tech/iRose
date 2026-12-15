@@ -10,6 +10,7 @@ import {
   useI18n,
 } from "@/shared/i18n";
 import { getAdminToken, ADMIN_TOKEN_KEY } from "@/shared/api/client";
+import { formatPrice } from "@/shared/i18n";
 import AdminLogin from "./AdminLogin";
 import AdminUsersPanel from "./AdminUsersPanel";
 import type { Flower } from "@/entities/flower/model/types";
@@ -48,6 +49,16 @@ export default function AdminPage(): React.JSX.Element {
     [flowers, lang],
   );
 
+  const logout = (): void => {
+    try {
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      sessionStorage.removeItem("irose_admin_session");
+    } catch {
+      /* noop */
+    }
+    setAuthed(false);
+  };
+
   if (!authed) {
     return (
       <Layout>
@@ -67,15 +78,7 @@ export default function AdminPage(): React.JSX.Element {
             </div>
             <button
               className="btn btn-outline admin-logout-btn"
-              onClick={() => {
-                try {
-                  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-                  sessionStorage.removeItem("irose_admin_session");
-                } catch {
-                  /* noop */
-                }
-                setAuthed(false);
-              }}
+              onClick={logout}
             >
               ⎋ {t.admin.logout}
             </button>
@@ -132,15 +135,7 @@ export default function AdminPage(): React.JSX.Element {
           </div>
           <button
             className="btn btn-outline admin-logout-btn"
-            onClick={() => {
-              try {
-                sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-                sessionStorage.removeItem("irose_admin_session");
-              } catch {
-                /* noop */
-              }
-              setAuthed(false);
-            }}
+            onClick={logout}
           >
             ⎋ {t.admin.logout}
           </button>
@@ -185,12 +180,14 @@ export default function AdminPage(): React.JSX.Element {
           <div className="admin-stat">
             <span>{t.admin.statAvgPrice}</span>
             <strong>
-              {flowers.length
-                ? Math.round(
-                    flowers.reduce((s, f) => s + f.price, 0) / flowers.length,
-                  )
-                : 0}{" "}
-              ₽
+              {formatPrice(
+                flowers.length
+                  ? Math.round(
+                      flowers.reduce((s, f) => s + f.price, 0) / flowers.length,
+                    )
+                  : 0,
+                lang,
+              )}
             </strong>
           </div>
         </div>
@@ -294,7 +291,7 @@ export default function AdminPage(): React.JSX.Element {
                         )}
                       </small>
                     </div>
-                    <strong className="admin-product-price">{f.price} ₽</strong>
+                    <strong className="admin-product-price">{formatPrice(f.price, lang)}</strong>
                     <button
                       className="icon-btn"
                       aria-label={t.admin.editFlower}

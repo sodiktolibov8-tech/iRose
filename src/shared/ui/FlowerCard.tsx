@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { localizeSeedFlower, useI18n } from "@/shared/i18n";
+import { localizeSeedFlower, formatPrice, useI18n } from "@/shared/i18n";
 import { InteractiveCard } from "@/shared/ui/InteractiveCard";
 
 interface FlowerCardProps {
@@ -43,7 +43,7 @@ export function FlowerCard({
             {displayName}
           </Link>
         </h3>
-        <div className="price">{price} ₽</div>
+        <div className="price">{formatPrice(price, lang)}</div>
       </div>
     </InteractiveCard>
   );

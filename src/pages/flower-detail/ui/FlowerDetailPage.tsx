@@ -5,6 +5,7 @@ import { useFlowerWithCategory } from "@/entities/flower/model/useFlowerWithCate
 import {
   localizeSeedCategory,
   localizeSeedFlower,
+  formatPrice,
   useI18n,
 } from "@/shared/i18n";
 
@@ -63,7 +64,7 @@ export default function FlowerDetailPage(): React.JSX.Element {
         >
           <span className="badge">{localizedCategory}</span>
           <h1>{localizedFlower.name}</h1>
-          <div className="price">{flower.price} ₽</div>
+          <div className="price">{formatPrice(flower.price, lang)}</div>
           <p>{localizedFlower.description}</p>
           {flower.care && (
             <>

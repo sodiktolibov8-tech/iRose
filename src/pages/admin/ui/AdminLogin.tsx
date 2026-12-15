@@ -2,15 +2,17 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { z } from "zod";
 import { validate } from "@/shared/lib/validate";
-import { api, ADMIN_TOKEN_KEY } from "@/shared/api/client";
+import { api, ADMIN_TOKEN_KEY, isLocalMode } from "@/shared/api/client";
+import { useI18n } from "@/shared/i18n";
 
 const ADMIN_SESSION_KEY = "irose_admin_session";
 
 /** Zod-схема формы входа */
-const loginSchema = z.object({
-  username: z.string().trim().min(1, "Введите имя пользователя"),
-  password: z.string().min(1, "Введите пароль"),
-});
+const makeLoginSchema = (mUser: string, mPass: string) =>
+  z.object({
+    username: z.string().trim().min(1, mUser),
+    password: z.string().min(1, mPass),
+  });
 
 export default function AdminLogin({
   onSuccess,
@@ -18,6 +20,8 @@ export default function AdminLogin({
   onSuccess: () => void;
 }): React.JSX.Element {
   const reduceMotion = useReducedMotion();
+  const { t } = useI18n();
+  const c = t.common;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -31,7 +35,10 @@ export default function AdminLogin({
     setError("");
 
     // Валидация формы через zod
-    const validation = validate(loginSchema, { username, password });
+    const validation = validate(
+      makeLoginSchema(c.adminFillUser, c.adminFillPass),
+      { username, password },
+    );
     if (!validation.ok) {
       setErrors(validation.errors);
       return;
@@ -43,9 +50,7 @@ export default function AdminLogin({
       .then((result) => {
         if (!result.ok || !result.data?.token) {
           setError(
-            result.status === 401
-              ? "Неверное имя или пароль"
-              : "Сервер авторизации недоступен. Запустите API.",
+            result.status === 401 ? c.adminWrongCreds : c.adminAuthError,
           );
           return;
         }
@@ -53,14 +58,18 @@ export default function AdminLogin({
           sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
           sessionStorage.setItem(ADMIN_TOKEN_KEY, result.data.token);
         } catch {
-          setError("Не удалось сохранить авторизацию");
+          setError(c.adminSaveError);
           return;
         }
         onSuccess();
       })
-      .catch(() => setError("Сервер авторизации недоступен"))
+      .catch(() => setError(c.adminAuthError))
       .finally(() => setLoading(false));
   };
+
+  const demoHint = c.adminDemoHint
+    .replace("{login}", import.meta.env.VITE_ADMIN_USERNAME || "admin")
+    .replace("{password}", import.meta.env.VITE_ADMIN_PASSWORD || "admin");
 
   return (
     <div className="login-overlay">
@@ -74,20 +83,21 @@ export default function AdminLogin({
           <div className="login-icon" aria-hidden="true">
             🔐
           </div>
-          <h2>Вход в админку</h2>
-          <p className="login-sub">Введите данные администратора iRose</p>
+          <h2>{c.adminLoginTitle}</h2>
+          <p className="login-sub">{c.adminLoginSub}</p>
+          {isLocalMode && <p className="login-hint">{demoHint}</p>}
         </div>
 
         <form onSubmit={submit} noValidate>
           <div className="field">
-            <label htmlFor="admin-username">Имя пользователя</label>
+            <label htmlFor="admin-username">{c.adminUsername}</label>
             <input
               id="admin-username"
               name="username"
               autoComplete="username"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
-              placeholder="Имя пользователя"
+              placeholder={c.adminUsernamePlaceholder}
               disabled={loading}
               autoFocus
             />
@@ -99,7 +109,7 @@ export default function AdminLogin({
           </div>
 
           <div className="field">
-            <label htmlFor="admin-password">Пароль</label>
+            <label htmlFor="admin-password">{c.adminPassword}</label>
             <div className="pass-wrap">
               <input
                 id="admin-password"
@@ -111,19 +121,19 @@ export default function AdminLogin({
                 onKeyUp={(event) =>
                   setCapsLock(event.getModifierState("CapsLock"))
                 }
-                placeholder="Введите пароль"
+                placeholder={c.adminPasswordPlaceholder}
                 disabled={loading}
               />
               <button
                 type="button"
                 className="eye-btn"
-                aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                aria-label={showPassword ? c.adminHidePassword : c.adminShowPassword}
                 onClick={() => setShowPassword((current) => !current)}
               >
                 {showPassword ? "◉" : "◎"}
               </button>
             </div>
-            {capsLock && <span className="caps-hint">Caps Lock включён</span>}
+            {capsLock && <span className="caps-hint">{c.adminCapsLock}</span>}
             {errors.password && (
               <span className="login-error" role="alert">
                 {errors.password}
@@ -148,7 +158,7 @@ export default function AdminLogin({
           </AnimatePresence>
 
           <button type="submit" className="btn login-btn" disabled={loading}>
-            {loading ? "Проверка..." : "Войти"}
+            {loading ? c.adminCheck : c.adminEnter}
           </button>
         </form>
       </motion.div>

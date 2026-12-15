@@ -10,10 +10,51 @@ export const LANGUAGES = [
 
 export type LangCode = (typeof LANGUAGES)[number]["code"];
 
+/** Локаль HTML-атрибута lang для каждого языка. */
+export const HTML_LANG: Record<LangCode, string> = {
+  ru: "ru",
+  en: "en-GB",
+  es: "es-EC",
+};
+
+/** Локаль для Intl (числа, даты). */
+export const INTL_LOCALE: Record<LangCode, string> = {
+  ru: "ru-RU",
+  en: "en-GB",
+  es: "es-EC",
+};
+
+/** Символ валюты цен (в Эквадоре — доллар США). */
+export const CURRENCY: Record<LangCode, string> = {
+  ru: "₽",
+  en: "₽",
+  es: "$",
+};
+
 /* ---------- Словарь ---------- */
 
 const dict = {
   ru: {
+    common: {
+      profile: "Профиль",
+      adminLoginTitle: "Вход в админку",
+      adminLoginSub: "Введите данные администратора iRose",
+      adminUsername: "Имя пользователя",
+      adminUsernamePlaceholder: "Имя пользователя",
+      adminPassword: "Пароль",
+      adminPasswordPlaceholder: "Введите пароль",
+      adminShowPassword: "Показать пароль",
+      adminHidePassword: "Скрыть пароль",
+      adminCheck: "Проверка...",
+      adminEnter: "Войти",
+      adminWrongCreds: "Неверное имя или пароль",
+      adminAuthError: "Ошибка авторизации. Попробуйте ещё раз.",
+      adminSaveError: "Не удалось сохранить авторизацию",
+      adminCapsLock: "Caps Lock включён",
+      adminFillUser: "Введите имя пользователя",
+      adminFillPass: "Введите пароль",
+      adminDemoHint: "Демо-режим: логин {login}, пароль {password} (настраивается в .env)",
+    },
     nav: {
       home: "Главная",
       catalog: "Каталог",
@@ -220,6 +261,26 @@ const dict = {
   },
 
   en: {
+    common: {
+      profile: "Profile",
+      adminLoginTitle: "Admin sign in",
+      adminLoginSub: "Enter the iRose administrator credentials",
+      adminUsername: "Username",
+      adminUsernamePlaceholder: "Username",
+      adminPassword: "Password",
+      adminPasswordPlaceholder: "Enter the password",
+      adminShowPassword: "Show password",
+      adminHidePassword: "Hide password",
+      adminCheck: "Checking...",
+      adminEnter: "Sign in",
+      adminWrongCreds: "Wrong username or password",
+      adminAuthError: "Authentication error. Please try again.",
+      adminSaveError: "Could not save the session",
+      adminCapsLock: "Caps Lock is on",
+      adminFillUser: "Enter the username",
+      adminFillPass: "Enter the password",
+      adminDemoHint: "Demo mode: login {login}, password {password} (configured in .env)",
+    },
     nav: {
       home: "Home",
       catalog: "Catalog",
@@ -426,6 +487,26 @@ const dict = {
   },
 
   es: {
+    common: {
+      profile: "Perfil",
+      adminLoginTitle: "Acceso al panel",
+      adminLoginSub: "Introduce las credenciales del administrador de iRose",
+      adminUsername: "Usuario",
+      adminUsernamePlaceholder: "Usuario",
+      adminPassword: "Contraseña",
+      adminPasswordPlaceholder: "Introduce la contraseña",
+      adminShowPassword: "Mostrar contraseña",
+      adminHidePassword: "Ocultar contraseña",
+      adminCheck: "Verificando...",
+      adminEnter: "Entrar",
+      adminWrongCreds: "Usuario o contraseña incorrectos",
+      adminAuthError: "Error de autenticación. Inténtalo de nuevo.",
+      adminSaveError: "No se pudo guardar la sesión",
+      adminCapsLock: "Bloq Mayús está activado",
+      adminFillUser: "Introduce el usuario",
+      adminFillPass: "Introduce la contraseña",
+      adminDemoHint: "Modo demo: usuario {login}, contraseña {password} (configurado en .env)",
+    },
     nav: {
       home: "Inicio",
       catalog: "Catálogo",
@@ -636,6 +717,43 @@ export type Dict = (typeof dict)["ru"];
 
 const STORAGE_KEY = "irose-lang";
 
+/**
+ * Рекурсивный fallback: если ключ отсутствует в текущем языке,
+ * берётся из базового (ru), а в dev-режиме в консоль пишется пропуск.
+ */
+function withFallback(target: unknown, base: unknown, path = ""): unknown {
+  if (typeof base === "string") {
+    if (typeof target === "string") return target;
+    if (import.meta.env.DEV) {
+      console.warn(`[i18n] ключ «${path || "root"}» не переведён, используется ru`);
+    }
+    return base;
+  }
+  if (Array.isArray(base)) {
+    if (Array.isArray(target) && target.length === base.length) return target;
+    return base;
+  }
+  if (base !== null && typeof base === "object") {
+    const source = target !== null && typeof target === "object" ? (target as Record<string, unknown>) : {};
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(base as Record<string, unknown>)) {
+      out[key] = withFallback(
+        source[key],
+        (base as Record<string, unknown>)[key],
+        path ? `${path}.${key}` : key,
+      );
+    }
+    return out;
+  }
+  return target !== undefined ? target : base;
+}
+
+/** Строит словарь языка с fallback'ом на базовый (ru). */
+function buildDict(lang: LangCode): Dict {
+  if (lang === "ru") return dict.ru as Dict;
+  return withFallback(dict[lang], dict.ru) as Dict;
+}
+
 /* ---------- Контекст ---------- */
 
 interface I18nContextValue {
@@ -655,15 +773,20 @@ export function I18nProvider({ children }: { children: ReactNode }): React.JSX.E
   const setLang = useCallback((code: LangCode): void => {
     setLangState(code);
     localStorage.setItem(STORAGE_KEY, code);
-    document.documentElement.lang = code;
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = HTML_LANG[lang];
+    const titles: Record<LangCode, string> = {
+      ru: "irose — цветочная компания",
+      en: "irose — floral company",
+      es: "irose — empresa floral",
+    };
+    document.title = titles[lang];
   }, [lang]);
 
   return (
-    <I18nContext.Provider value={{ lang, t: dict[lang] as Dict, setLang }}>
+    <I18nContext.Provider value={{ lang, t: buildDict(lang), setLang }}>
       {children}
     </I18nContext.Provider>
   );
@@ -699,4 +822,22 @@ export function localizeSeedFlower(
     "fl-orchid-white": { en: "White orchid \u00abPhalaenopsis\u00bb", es: "Orquídea blanca \u00abPhalaenopsis\u00bb" },
   };
   return { ...seed, name: names[id]?.[lang === "es" ? "es" : "en"] ?? seed.name };
+}
+/* ---------- Форматирование цен и дат ---------- */
+
+/** Форматирует цену по локали языка (в es-EC — доллар США `$`). */
+export function formatPrice(price: number, lang: LangCode): string {
+  if (lang === "es") {
+    // В Эквадоре цены принято писать как «$12,5» с десятичной запятой
+    const formatted = new Intl.NumberFormat("es-EC", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(price);
+    return `$${formatted}`;
+  }
+  const formatted = new Intl.NumberFormat(
+    lang === "en" ? "en-GB" : "ru-RU",
+    { maximumFractionDigits: 0 },
+  ).format(price);
+  return `${formatted} ₽`;
 }

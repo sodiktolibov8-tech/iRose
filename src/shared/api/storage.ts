@@ -1,5 +1,7 @@
 import type { Category } from "@/entities/category/model/types";
+import { seedCategories } from "@/entities/category/model/seed";
 import type { Flower } from "@/entities/flower/model/types";
+import { seedFlowers } from "@/entities/flower/model/seed";
 
 const STORAGE_KEY = "irose-data-v1";
 
@@ -8,29 +10,40 @@ export interface StoreData {
   flowers: Flower[];
 }
 
-export function loadData(
-  validateCategories: (items: unknown[]) => Category[],
-  validateFlowers: (items: unknown[]) => Flower[],
-): StoreData {
+function seedData(): StoreData {
+  return {
+    categories: seedCategories.map((category) => ({ ...category })),
+    flowers: seedFlowers.map((flower) => ({ ...flower })),
+  };
+}
+
+export function loadData(): StoreData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<StoreData>;
-      return {
-        categories: validateCategories(parsed.categories ?? []),
-        flowers: validateFlowers(parsed.flowers ?? []),
-      };
+      if (Array.isArray(parsed.categories) && Array.isArray(parsed.flowers)) {
+        return {
+          categories: parsed.categories as Category[],
+          flowers: parsed.flowers as Flower[],
+        };
+      }
     }
+
+    const seeded = seedData();
+    saveData(seeded);
+    return seeded;
   } catch {
-    /* повреждённые данные — вернём пустые списки (seed подставит провайдер) */
+    return seedData();
   }
-  return { categories: [], flowers: [] };
 }
 
 export function saveData(data: StoreData): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
-export function clearData(): void {
-  localStorage.removeItem(STORAGE_KEY);
+export function clearData(): StoreData {
+  const seeded = seedData();
+  saveData(seeded);
+  return seeded;
 }

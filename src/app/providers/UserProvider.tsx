@@ -20,8 +20,6 @@ export interface UserProfile {
   bio: string;
   /** Дата регистрации (ISO). */
   createdAt: string;
-  /** Настройка интерфейса. */
-  theme: "light" | "dark";
 }
 
 interface StoredUser extends UserProfile {
@@ -145,7 +143,6 @@ export function UserProvider({
         avatar: "",
         bio: "",
         createdAt: new Date().toISOString(),
-        theme: "light",
         password,
       };
       const next = persist([...current, newUser]);
@@ -300,7 +297,6 @@ export function UserProvider({
         avatar: "",
         bio: "",
         createdAt: new Date().toISOString(),
-        theme: "light",
         password,
       };
       const next = persist([...readUsers(), created]);

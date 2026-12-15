@@ -112,7 +112,7 @@ export function Header(): React.JSX.Element {
             className={({ isActive }) =>
               `header-admin-link ${isActive ? "active" : ""}`
             }
-            aria-label="Профиль"
+            aria-label={t.common.profile}
           >
             <svg
               className="header-admin-icon"
@@ -122,7 +122,7 @@ export function Header(): React.JSX.Element {
               <path d="M12 12a4.2 4.2 0 1 0 0-8.4A4.2 4.2 0 0 0 12 12Zm0 2.1c-3.6 0-8 1.8-8 5.3V21h16v-1.6c0-3.5-4.4-5.3-8-5.3Z" />
             </svg>
             <span className="header-admin-label">
-              {user ? user.name || user.username : "Профиль"}
+              {user ? user.name || user.username : t.common.profile}
             </span>
           </NavLink>
           <NavLink
